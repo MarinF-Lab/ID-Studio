@@ -242,7 +242,7 @@
               <label for="fName">Nombre<input id="fName" autocomplete="name" placeholder="Tu nombre"></label>
               <label for="fMail">Correo<input id="fMail" type="email" autocomplete="email" placeholder="tu@empresa.cl"></label>
             </div>
-            <label for="fMsg">Cuéntanos brevemente<textarea id="fMsg" placeholder="Qué problema quieres resolver"></textarea></label>
+            <label for="fMsg">Cuéntanos brevemente<textarea data-lenis-prevent id="fMsg" placeholder="Qué problema quieres resolver"></textarea></label>
             <p class="err" id="wErr"></p>
           </div>
           <div class="wstep" data-step="3" hidden>
@@ -261,6 +261,7 @@
 </section>
 </main>
 
+<script src="vendor/lenis.min.js"></script>
 <script src="projects.js"></script>
 <script src="script.js"></script>
 <script type="module" src="firebase.js"></script>

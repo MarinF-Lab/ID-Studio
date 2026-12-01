@@ -43,6 +43,15 @@ function fitScale(box, w0, max = 1) { const fit = () => box.style.setProperty('-
 /* ═══ Escenas ═══ */
 const scenes = [...document.querySelectorAll('.scene')].map(el => ({el, inner: el.querySelector('.inner'), name: el.dataset.name, hash: el.dataset.hash, enter() {}, leave() {}}));
 let cur = 0, busy = false;
+// Scroll suave dentro de cada escena (solo si el contenido es más alto que la pantalla)
+if (window.Lenis && !REDUCED) {
+  scenes.forEach(s => {
+    s.lenis = new Lenis({wrapper: s.inner, content: s.inner.firstElementChild, eventsTarget: s.inner, lerp: .09, smoothWheel: true, syncTouch: false, autoRaf: false});
+    s.lenis.stop();
+  });
+  const lraf = t => { scenes[cur].lenis?.raf(t); requestAnimationFrame(lraf); };
+  requestAnimationFrame(lraf);
+}
 function updateChrome() {
   document.querySelectorAll('[data-go]').forEach(b => { if (b.closest('.nav-links') || b.closest('.dots')) b.setAttribute('aria-current', String(+b.dataset.go === cur)); });
   $('progress').style.width = ((cur + 1) / scenes.length * 100) + '%';
@@ -55,7 +64,8 @@ function go(to) {
   busy = true;
   from.leave();
   leaveLayers([...from.el.querySelectorAll('.t')], dir);
-  next.el.hidden = false; next.inner.scrollTop = 0;
+  from.lenis?.stop();
+  next.el.hidden = false; next.inner.scrollTop = 0; next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
   from.el.classList.remove('active'); next.el.classList.add('active');
   enterLayers([...next.el.querySelectorAll('.t')], dir);
   cur = to; updateChrome();
@@ -71,13 +81,14 @@ document.addEventListener('click', e => {
 });
 
 // Rueda / trackpad: un gesto = una escena (ignora la inercia que sigue)
+const scrollIn = (el, dy) => { const l = scenes[cur].lenis; if (l) l.scrollTo(el.scrollTop + dy); else el.scrollBy({top: dy, behavior: REDUCED ? 'auto' : 'smooth'}); };
 const canScroll = (el, dy) => dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2;
 let acc = 0, lastWheel = 0, tail = false;
 addEventListener('wheel', e => {
   if (e.ctrlKey) return;
   const now = performance.now(), gap = now - lastWheel; lastWheel = now;
   if (e.target.closest('textarea')) return;
-  if (canScroll(scenes[cur].inner, e.deltaY)) { acc = 0; return; }
+  if (scenes[cur].lenis?.isScrolling || canScroll(scenes[cur].inner, e.deltaY)) { acc = 0; return; }
   if (busy || (tail && gap < 220)) { acc = 0; return; }
   tail = false;
   acc += e.deltaY;
@@ -98,8 +109,8 @@ addEventListener('keydown', e => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   const i = scenes[cur].inner;
   const page = Math.max(120, i.clientHeight * .7);
-  if (['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.target.closest('button,a'))) { e.preventDefault(); if (canScroll(i, 1)) i.scrollBy({top: page, behavior: REDUCED ? 'auto' : 'smooth'}); else go(cur + 1); }
-  else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); if (canScroll(i, -1)) i.scrollBy({top: -page, behavior: REDUCED ? 'auto' : 'smooth'}); else go(cur - 1); }
+  if (['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.target.closest('button,a'))) { e.preventDefault(); if (canScroll(i, 1)) scrollIn(i, page); else go(cur + 1); }
+  else if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); if (canScroll(i, -1)) scrollIn(i, -page); else go(cur - 1); }
   else if (e.key === 'Home') go(0); else if (e.key === 'End') go(scenes.length - 1);
 });
 function fromHash() { const h = location.hash.slice(1); const i = scenes.findIndex(s => s.hash === h); return i; }
@@ -447,7 +458,7 @@ const P = window.PROJECTS || [];
 {
   const start = fromHash();
   if (start > 0) { scenes[0].el.hidden = true; scenes[0].el.classList.remove('active'); scenes[start].el.hidden = false; scenes[start].el.classList.add('active'); cur = start; }
-  updateChrome(); scenes[cur].enter();
+  updateChrome(); scenes[cur].lenis?.start(); scenes[cur].enter();
   if (cur === 0 && !REDUCED) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, 80, .35);
 }
 })();
