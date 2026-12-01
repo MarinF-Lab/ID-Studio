@@ -8,7 +8,9 @@
       "**/.*",
       "**/node_modules/**",
       "README*",
-      "DESIGN.md"
+      "DESIGN.md",
+      "package.json",
+      "package-lock.json"
     ],
     "headers": [
       {
