@@ -38,6 +38,35 @@ function enterLayers(els, dir, base = 260, dist = 1) {
       {duration: REDUCED ? 220 : 980, delay: REDUCED ? 120 : base + z * 120, easing: REDUCED ? 'linear' : EASE_OUT, fill: 'backwards'});
   });
 }
+// Títulos que se revelan por palabras al entrar a una escena
+function splitWords(el) {
+  if (el.dataset.split) return; el.dataset.split = '1';
+  const walk = node => [...node.childNodes].forEach(n => {
+    if (n.nodeType === 3) {
+      const parts = n.textContent.split(/(\s+)/); if (parts.length < 2 && !parts[0].trim()) return;
+      const frag = document.createDocumentFragment();
+      parts.forEach(t => { if (!t) return; if (/^\s+$/.test(t)) frag.append(t); else { const w = document.createElement('span'); w.className = 'w'; w.textContent = t; frag.append(w); } });
+      n.replaceWith(frag);
+    } else if (n.nodeType === 1 && !n.classList.contains('w')) walk(n);
+  });
+  walk(el);
+}
+function revealWords(root, base = 260) {
+  if (REDUCED) return;
+  root.querySelectorAll('.disp').forEach(h => {
+    if (h.closest('[hidden]')) return;
+    splitWords(h);
+    h.querySelectorAll('.w').forEach((w, i) => { w.getAnimations().forEach(a => a.cancel()); w.animate([{transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)'}, {transform: 'none', opacity: 1, filter: 'blur(0)'}], {duration: 820, delay: base + i * 70, easing: EASE_OUT, fill: 'backwards'}); });
+  });
+}
+// Números que cuentan hasta su valor
+function countUp(el, to, dur = 1400, delay = 0) {
+  const fmt = n => Math.round(n).toLocaleString('es-CL');
+  if (REDUCED) { el.textContent = fmt(to); return; }
+  el.textContent = fmt(0); const t0 = performance.now() + delay;
+  const step = now => { const k = clamp((now - t0) / dur, 0, 1); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 // Escala una composición para que quepa en su caja, por ancho y por alto
 function fitScale(box, w0, h0, max = 1) { const fit = () => box.style.setProperty('--s', Math.min(max, box.clientWidth / w0, box.clientHeight / h0 || max)); new ResizeObserver(fit).observe(box); fit(); }
 
@@ -96,6 +125,7 @@ function go(to) {
   next.el.hidden = false; next.inner.scrollTop = 0; fitScene(next); next.lenis?.resize(); next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
   from.el.classList.remove('active'); next.el.classList.add('active');
   enterLayers([...next.el.querySelectorAll('.t')], dir);
+  revealWords(next.el, 300);
   cur = to; updateChrome();
   try { history.replaceState(null, '', '#' + next.hash); } catch {}
   next.enter();
@@ -184,7 +214,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     tiltX.t = -ptr.y * 4; tiltY.t = ptr.x * 6; tiltX.step(dt); tiltY.step(dt);
     stage.style.transform = `translate(-50%,-50%) scale(var(--s,1)) rotateX(${tiltX.x}deg) rotateY(${tiltY.x}deg)`;
     layers.forEach(L => {
-      L.x.t = ptr.x * 22 * L.d; L.y.t = ptr.y * 16 * L.d + Math.sin(t * .7 + L.ph) * 5 * L.d;
+      L.x.t = ptr.x * 22 * L.d; L.y.t = ptr.y * 16 * L.d + (REDUCED ? 0 : Math.sin(t * .7 + L.ph) * 5 * L.d);
       L.x.step(dt); L.y.step(dt);
       L.el.style.transform = `translate3d(${L.x.x.toFixed(2)}px,${L.y.x.toFixed(2)}px,0) rotate(${L.rot}deg)`;
     });
@@ -212,7 +242,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     introTimer = setTimeout(tickType, 700);
   }
   const CMDS = {
-    ayuda: () => { print('<span class="dim">comandos:</span> portafolio · servicios · planes · nosotros · proceso · contacto · proyectos · limpiar'); },
+    ayuda: () => { print('<span class="dim">comandos:</span> portafolio · servicios · planes · nosotros · proceso · contacto · proyectos · tema · limpiar'); },
     help: () => CMDS.ayuda(),
     inicio: () => print('<span class="ok">✓ ya estás en inicio</span>'),
     servicios: () => nav('servicios'),
@@ -224,6 +254,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     proyectos: () => { print('<span class="ok">9 en producción · 2 beta · 1 en desarrollo</span>'); print('<span class="dim">escribe "portafolio" para verlos</span>'); },
     proceso: () => { window.showAbout?.('proceso'); nav('nosotros', 'cómo trabajamos'); },
     contacto: () => nav('contacto'),
+    tema: () => { window.toggleTheme?.(); print(`<span class="ok">✓ modo ${document.documentElement.dataset.theme === 'light' ? 'claro' : 'oscuro'}</span>`); },
     limpiar: () => { lines.length = 0; out.innerHTML = ''; },
     clear: () => CMDS.limpiar(),
   };
@@ -246,7 +277,9 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     typeIt();
   }));
   playIntro();
-  byHash('inicio').enter = () => { if (!REDUCED) loop.start(); };
+  const kpis = [...document.querySelectorAll('#stage .kpis b')].map(b => [b, +b.textContent]);
+  const countKpis = () => kpis.forEach(([b, n], i) => countUp(b, n, 1300, 500 + i * 120));
+  byHash('inicio').enter = () => { if (FINE || !REDUCED) loop.start(); countKpis(); };
   byHash('inicio').leave = () => loop.stop();
 }
 
@@ -291,7 +324,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   if (FINE) addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; }, {passive: true});
   let raf = 0;
   const step = () => { cx.t = ptr.x * 5; cy.t = -ptr.y * 4; cx.step(1 / 60); cy.step(1 / 60); compo.style.transform = `translate(-50%,-50%) scale(var(--s,1)) perspective(1200px) rotateY(${cx.x}deg) rotateX(${cy.x}deg)`; raf = requestAnimationFrame(step); };
-  byHash('servicios').enter = () => { if (!REDUCED && FINE) { cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
+  byHash('servicios').enter = () => { if (FINE) { cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
   byHash('servicios').leave = () => cancelAnimationFrame(raf);
 }
 
@@ -389,15 +422,14 @@ const P = window.PROJECTS || [];
   };
   arc.addEventListener('pointerup', end); arc.addEventListener('pointercancel', end);
   const loop = makeLoop(dt => {
-    if (!dragging && !hovered && N() > 1 && performance.now() - lastUse > 7000) step(1);
+    if (!REDUCED && !dragging && !hovered && N() > 1 && performance.now() - lastUse > 7000) step(1);
     if (!dragging) pos.step(dt);
     hx.t = hovered && FINE ? ptr.x * 7 : 0; hy.t = hovered && FINE ? -ptr.y * 5 : 0; hx.step(dt); hy.step(dt);
     layout();
   });
   setFilter('all');
-  byHash('portafolio').enter = () => { lastUse = performance.now(); size(); if (REDUCED) { pos.x = pos.t; layout(); } else loop.start(); };
+  byHash('portafolio').enter = () => { lastUse = performance.now(); size(); loop.start(); };
   byHash('portafolio').leave = () => loop.stop();
-  if (REDUCED) { const snap = () => { pos.x = pos.t; layout(); }; ['prevBtn', 'nextBtn'].forEach(id => $(id).addEventListener('click', snap)); arc.addEventListener('keydown', snap); arc.addEventListener('pointerup', snap); }
 }
 
 /* ═══ 4 · Proceso: línea de tiempo arrastrable ═══ */
@@ -508,7 +540,13 @@ function swapIn(el, dir) {
       <div><div class="member-top"><h3>${escH(m.name)}</h3>${m.provisional ? '<span class="ex">Ejemplo</span>' : ''}</div><div class="role">${escH(m.role)}</div></div>
       <p>${escH(m.bio)}</p>
     </article>`).join('');
+  const JOIN = window.JOIN;
+  if (JOIN) $('team').insertAdjacentHTML('beforeend', `<article class="member join"><div class="avatar" aria-hidden="true">+</div><div><h3>${escH(JOIN.title)}</h3><p>${escH(JOIN.text)}</p></div><button class="btn btn-ghost" type="button" data-go="contacto">Escríbenos <span class="arr">→</span></button></article>`);
   $('team').style.setProperty('--n', Math.max(1, Math.min(TEAM.length, 4)));
+  const P = window.PROJECTS || [];
+  const STATS = [[P.length, 'proyectos en el portafolio'], [P.filter(x => x.status === 'live').length, 'sistemas en producción'], [2, 'socios fundadores']];
+  $('stats').innerHTML = STATS.map(([n, t]) => `<div class="stat"><b data-n="${n}">${n}</b><span>${escH(t)}</span></div>`).join('');
+  const countStats = () => $('stats').querySelectorAll('b').forEach((b, i) => countUp(b, +b.dataset.n, 1200, 450 + i * 120));
   if (QUOTES.length) {
     $('quotes').innerHTML = QUOTES.map(q => `<figure class="quote-card"><blockquote>“${escH(q.quote)}”</blockquote><figcaption><b>${escH(q.name)}</b> · ${escH(q.company)}</figcaption></figure>`).join('');
     $('quotes').hidden = false;
@@ -520,12 +558,12 @@ function swapIn(el, dir) {
     const dir = k === 'proceso' ? 1 : -1; curK = k;
     Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== k; });
     swapIn(panels[k], dir);
-    if (k === 'proceso' && scenes[cur] === byHash('nosotros') && !REDUCED) window.procLoop?.start(); else window.procLoop?.stop();
+    if (k === 'proceso' && scenes[cur] === byHash('nosotros')) window.procLoop?.start(); else window.procLoop?.stop();
     setTimeout(() => window.fitScene(), 800);
   }
   const select = segmented($('aboutSeg'), show);
   window.showAbout = k => select(k);
-  byHash('nosotros').enter = () => { if (curK === 'proceso' && !REDUCED) window.procLoop?.start(); };
+  byHash('nosotros').enter = () => { if (curK === 'proceso') window.procLoop?.start(); countStats(); };
   byHash('nosotros').leave = () => window.procLoop?.stop();
 }
 
@@ -626,6 +664,22 @@ function swapIn(el, dir) {
   $('year').textContent = new Date().getFullYear();
 }
 
+/* ═══ Modo claro / oscuro ═══ */
+{
+  const root = document.documentElement, btn = $('themeBtn'), meta = document.querySelector('meta[name="theme-color"]');
+  const sync = () => { const light = root.dataset.theme === 'light'; btn.setAttribute('aria-label', light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'); btn.setAttribute('aria-pressed', String(light)); meta.content = light ? '#D9DDE2' : '#121F30'; };
+  window.toggleTheme = () => {
+    const t = root.dataset.theme === 'light' ? 'dark' : 'light';
+    const apply = () => { root.dataset.theme = t; sync(); };
+    try { localStorage.setItem('ids-theme', t); } catch {}
+    if (document.startViewTransition && !REDUCED) document.startViewTransition(apply); else apply();
+  };
+  btn.addEventListener('click', window.toggleTheme);
+  // si la persona no eligió, sigue el modo del sistema
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => { let saved = null; try { saved = localStorage.getItem('ids-theme'); } catch {} if (!saved) { root.dataset.theme = e.matches ? 'light' : 'dark'; sync(); } });
+  sync();
+}
+
 /* ═══ Arranque ═══ */
 {
   const start = fromHash();
@@ -633,5 +687,6 @@ function swapIn(el, dir) {
   fitScene(scenes[cur]); updateChrome(); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); }, 150); });
   if (cur === 0 && !REDUCED) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, 80, .35);
+  if (cur !== 0) revealWords(scenes[cur].el, 160);  // en el inicio el titular ya entra con su capa (no retrasa el LCP)
 }
 })();

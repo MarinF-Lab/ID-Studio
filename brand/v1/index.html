@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kit de marca · ID Studio</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logos/idstudio-marca-dark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="id-brand.css">
+<script>(()=>{let t;try{t=localStorage.getItem('ids-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})()</script>
+<style>
+  html,body{margin:0;min-height:100%}
+  .wrap{max-width:880px;margin:0 auto;padding:48px max(20px,env(safe-area-inset-left,0px)) 64px;display:grid;gap:40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header img{height:72px}
+  html[data-theme="light"] .t-dark, html[data-theme="dark"] .t-light{display:none}
+  section{display:grid;gap:14px}
+  pre{margin:0}
+  .logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .logos figure{margin:0;display:grid;gap:10px;place-items:center;padding:20px;border-radius:var(--radius-lg);border:1px solid var(--line)}
+  .logos .on-dark{background:#121F30}.logos .on-light{background:#D9DDE2}
+  .logos img{height:90px;max-width:100%}
+  .logos figcaption{font:500 12px/1.3 var(--font-mono);color:var(--ink-2);text-align:center}
+  .logos .on-dark figcaption{color:#B4C3CF}.logos .on-light figcaption{color:#46596A}
+</style>
+</head>
+<body class="ids">
+<div class="wrap">
+  <header>
+    <img class="t-dark" src="logos/idstudio-horizontal-dark.svg" alt="ID Studio, Technology Services">
+    <img class="t-light" src="logos/idstudio-horizontal-light.svg" alt="ID Studio, Technology Services">
+    <button class="ids-btn ids-btn--secondary ids-btn--sm" id="tb" type="button">Cambiar modo</button>
+  </header>
+
+  <section>
+    <span class="ids-eyebrow"><b>v1</b> / Kit de marca</span>
+    <h1 class="ids-h1">Usa la marca de ID Studio en cualquier proyecto</h1>
+    <p class="ids-muted" style="margin:0;max-width:62ch">Colores en modo claro y oscuro, tipografías, componentes y logos. Agrega estas dos líneas en el <code>&lt;head&gt;</code> de tu app:</p>
+    <div class="ids-term"><div class="ids-term__bar"><i></i><i></i></div><p><span class="dim">&lt;link rel="stylesheet" href="https://id-studio-53f5a.web.app/brand/v1/tokens.css"&gt;</span></p><p><span class="dim">&lt;link rel="stylesheet" href="https://id-studio-53f5a.web.app/brand/v1/id-brand.css"&gt;</span></p></div>
+    <p class="ids-muted" style="margin:0;max-width:62ch">Luego pon <code>class="ids"</code> en el <code>&lt;body&gt;</code> y <code>data-theme="dark"</code> o <code>"light"</code> en <code>&lt;html&gt;</code>. Esta versión no cambia: las mejoras llegarán en <code>/brand/v2/</code>.</p>
+  </section>
+
+  <section>
+    <h2 class="ids-h2">Componentes</h2>
+    <div class="ids-row"><button class="ids-btn ids-btn--primary" type="button">Cotizar proyecto <span class="ids-arrow" aria-hidden="true">→</span></button><button class="ids-btn ids-btn--secondary" type="button">Ver portafolio</button><button class="ids-btn ids-btn--ghost" type="button">Más tarde</button></div>
+    <div class="ids-row"><span class="ids-status ids-status--live">En producción</span><span class="ids-status ids-status--beta">Beta</span><span class="ids-status ids-status--dev">En desarrollo</span><span class="ids-tag">Firebase</span><span class="ids-ex">Ejemplo</span></div>
+    <div class="ids-field" style="max-width:360px"><label for="f1">Correo</label><input class="ids-input" id="f1" placeholder="tu@correo.cl"></div>
+  </section>
+
+  <section>
+    <h2 class="ids-h2">Insignia para el pie de cada app</h2>
+    <div class="ids-row"><a class="ids-madeby" href="https://id-studio-53f5a.web.app/" target="_blank" rel="noopener"><img class="t-dark" src="logos/idstudio-marca-dark.svg" alt=""><img class="t-light" src="logos/idstudio-marca-light.svg" alt="">Hecho por <b>ID <span>Studio</span></b></a></div>
+    <div class="ids-term"><p><span class="dim">&lt;a class="ids-madeby" href="https://id-studio-53f5a.web.app/" target="_blank" rel="noopener"&gt;</span></p><p><span class="dim">  &lt;img src="https://id-studio-53f5a.web.app/brand/v1/logos/idstudio-marca-dark.svg" alt=""&gt;</span></p><p><span class="dim">  Hecho por &lt;b&gt;ID &lt;span&gt;Studio&lt;/span&gt;&lt;/b&gt;&lt;/a&gt;</span></p></div>
+  </section>
+
+  <section>
+    <h2 class="ids-h2">Logos</h2>
+    <div class="logos">
+      <figure class="on-dark"><img src="logos/idstudio-horizontal-dark.svg" alt=""><figcaption>logos/idstudio-horizontal-dark.svg</figcaption></figure>
+      <figure class="on-light"><img src="logos/idstudio-horizontal-light.svg" alt=""><figcaption>logos/idstudio-horizontal-light.svg</figcaption></figure>
+      <figure class="on-dark"><img src="logos/idstudio-vertical-dark.svg" alt=""><figcaption>logos/idstudio-vertical-dark.svg</figcaption></figure>
+      <figure class="on-light"><img src="logos/idstudio-vertical-light.svg" alt=""><figcaption>logos/idstudio-vertical-light.svg</figcaption></figure>
+      <figure class="on-dark"><img src="logos/idstudio-marca-dark.svg" alt=""><figcaption>logos/idstudio-marca-dark.svg</figcaption></figure>
+      <figure class="on-light"><img src="logos/idstudio-marca-light.svg" alt=""><figcaption>logos/idstudio-marca-light.svg</figcaption></figure>
+    </div>
+  </section>
+</div>
+<script>
+document.getElementById('tb').addEventListener('click', () => {
+  const r = document.documentElement, t = r.dataset.theme === 'light' ? 'dark' : 'light';
+  r.dataset.theme = t; try { localStorage.setItem('ids-theme', t); } catch (e) {}
+});
+</script>
+</body>
+</html>

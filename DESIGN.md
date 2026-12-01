@@ -30,25 +30,27 @@ con un desplazamiento proporcional a su profundidad: lo cercano viaja más. Sali
 `cubic-bezier(.55,0,.75,.2)` ~0.5–0.7 s; entrada `cubic-bezier(.16,1,.3,1)` 0.98 s con
 retraso escalonado por `data-z`. La dirección se invierte al retroceder.
 
-## Color (tema oscuro único)
+## Color (modo oscuro y claro)
 
-| Token | Valor | Rol |
-|---|---|---|
-| `--bg` | `#0A1120` | Fondo |
-| `--bg-2` / `--bg-3` / `--bg-4` | `#111A2C` / `#182339` / `#202D47` | Superficies por nivel de elevación |
-| `--ink` / `--ink-2` / `--ink-3` | `#EDF2F7` / `#9AAABD` / `#62738A` | Texto principal, secundario, terciario |
-| `--line` | `#223049` | Bordes de 1px |
-| `--signal` | `#F95A8A` | Acción principal, foco, acentos de marca |
-| `--violet` | `#7B5CFF` | Webs y tiendas, luz ambiental |
-| `--online` | `#3EE6C4` | Estado "en producción", mantenimiento |
-| `--amber` | `#FFB547` | Estado "beta", cinta "Hecho en Chile" |
-| `--blue` | `#4F86E8` | Proceso, ejemplos de app |
+La marca completa (logo, tokens, componentes) está en el manual y en el kit `brand/v1/`. El modo oscuro es el predeterminado; `data-theme="light"` en `<html>` activa el claro. La elección se guarda en `localStorage` (`ids-theme`); si no hay elección, se sigue el modo del sistema.
+
+| Token | Oscuro | Claro | Rol |
+|---|---|---|---|
+| `--bg` | `#121F30` | `#D9DDE2` | Fondo (el del logo) |
+| `--bg-2` / `--bg-3` / `--bg-4` | `#182839` / `#1F3246` / `#2B3D52` | `#ECEFF2` / `#FFFFFF` / `#E3E8ED` | Superficies por nivel de elevación |
+| `--ink` / `--ink-2` / `--ink-3` | `#EDF2F7` / `#B4C3CF` / `#9CB0BD` | `#0A1922` / `#46596A` / `#4E6374` | Texto principal, secundario, terciario |
+| `--signal` | `#F95A8A` | `#A23C69` | Acento: el `>` del logo. Acción principal y foco |
+| `--plum` | `#843B5B` | `#722652` | Ciruela: la línea de la terminal del logo |
+| `--screen` | `#0E1A29` | `#0C1A27` | Pantalla de la terminal: siempre oscura |
+| `--online` / `--amber` / `--blue` | `#3EE6C4` / `#FFB547` / `#7FA8F0` | `#0F6B50` / `#8A5A00` / `#2F5FB3` | Estados: producción, beta, desarrollo |
+| `--m-*` | | | Colores del logo (símbolo `#idMark`) |
 
 ## Tipografía
 
-- **Display:** Archivo expandida (`wdth 112`, 800–900), interlineado .95, tracking −0.03em.
-- **Texto:** Inter 400/500/600, base 17px.
-- **Mono:** JetBrains Mono — etiquetas, terminal, contadores.
+- **Títulos y logo:** Poppins 700 (600 en "Studio"), tracking −0.025em.
+- **Texto:** Inter 400/600, base 17px.
+- **Mono:** JetBrains Mono — etiquetas, terminal, contadores, el cursor `>_`.
+- **Eslogan:** "Porque tu ID>_entidad importa" (en el `<h1>` con `aria-label` "Porque tu identidad importa").
 
 ## Profundidad y forma
 

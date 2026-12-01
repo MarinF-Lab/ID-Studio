@@ -10,19 +10,21 @@ window.SITE = {
 
 // Equipo (escena Nosotros). photo: ruta a una imagen cuadrada, o null para usar las iniciales.
 window.TEAM = [
-  {name: 'Nombre Apellido', role: 'Fundador · Desarrollo', bio: 'Diseña y construye las plataformas de ID Studio, de la idea a producción.', initials: 'NA', color: '#F95A8A', photo: null, provisional: true},
-  {name: 'Nombre Apellido', role: 'Diseño de interfaz', bio: 'Convierte procesos complejos en pantallas claras y fáciles de usar.', initials: 'NA', color: '#7B5CFF', photo: null, provisional: true},
-  {name: 'Nombre Apellido', role: 'Soporte y operaciones', bio: 'Mantiene los sistemas en línea y acompaña a cada cliente después del lanzamiento.', initials: 'NA', color: '#3EE6C4', photo: null, provisional: true},
+  {name: 'Nombre Apellido', role: 'Socio fundador · Desarrollo', bio: 'Construye las plataformas de ID Studio, de la idea a producción.', initials: 'NA', color: '#F95A8A', photo: null, provisional: true},
+  {name: 'Nombre Apellido', role: 'Socio fundador · Diseño', bio: 'Convierte cada negocio en una identidad y unas pantallas claras y fáciles de usar.', initials: 'NA', color: '#7FA8F0', photo: null, provisional: true},
 ];
+// Tarjeta final del equipo (se muestra mientras sea distinta de null)
+window.JOIN = {title: 'Estamos creciendo', text: '¿Diseñas o programas y eres del Maule? Escríbenos: queremos sumar más personas al equipo.'};
 
 // Planes (escena Planes). price: texto libre ("desde $X", "$X/mes").
 // payUrl: link de pago de Mercado Pago; mientras sea null, el botón abre "Cotizar".
 // tipo: con qué opción se preselecciona el formulario de contacto.
 window.PLANS = {
   servicios: [
-    {name: 'Landing', price: 'desde $—', period: 'pago único', desc: 'Una página que presenta tu negocio y convierte visitas en contactos.', features: ['Diseño a medida', 'Optimizada para celular y Google', 'Formulario de contacto', 'Publicación incluida'], tipo: 'Web o tienda online', payUrl: null, provisional: true},
-    {name: 'Web + tienda', price: 'desde $—', period: 'pago único', desc: 'Sitio completo con catálogo, carrito y panel para administrar productos.', features: ['Catálogo y carrito', 'Panel de administración', 'Pagos online', 'Capacitación de uso'], tipo: 'Web o tienda online', payUrl: null, featured: true, provisional: true},
-    {name: 'Software a medida', price: 'desde $—', period: 'según alcance', desc: 'Un sistema hecho para tus procesos: gestión, reportes, cuentas y roles.', features: ['Levantamiento de procesos', 'Prototipo navegable', 'Desarrollo por etapas', 'App instalable (PWA)'], tipo: 'Software a medida', payUrl: null, provisional: true},
+    {name: 'Sitio web informativo', price: '$100.000', period: '+ IVA · pago único', desc: 'Una web de hasta 5 secciones que presenta tu negocio y convierte visitas en contactos.', features: ['Diseño a medida', 'Optimizada para celular y Google', 'Formulario de contacto', 'Publicación incluida'], tipo: 'Web o tienda online', payUrl: null},
+    {name: 'Tienda online', price: '$180.000', period: '+ IVA · pago único', desc: 'Catálogo, carrito y panel para administrar tus productos y pedidos.', features: ['Catálogo y carrito', 'Panel de administración', 'Pagos online', 'Capacitación de uso'], tipo: 'Web o tienda online', payUrl: null, featured: true},
+    {name: 'Aplicación a medida', price: 'desde $300.000', period: '+ IVA · según alcance', desc: 'Un sistema hecho para tus procesos: gestión, reportes, cuentas y roles.', features: ['Levantamiento de procesos', 'Prototipo navegable', 'Desarrollo por etapas', 'App instalable (PWA)'], tipo: 'Software a medida', payUrl: null},
+    {name: 'Identidad visual', price: '$60.000', period: '+ IVA · pago único', desc: 'Logotipo y manual de marca para que tu negocio se vea igual en todas partes.', features: ['Logotipo en versiones claro y oscuro', 'Paleta de colores y tipografías', 'Manual de uso', 'Archivos listos para redes e impresión'], tipo: 'Otro / aún no sé', payUrl: null},
     {name: 'Mantenimiento', price: '$—', period: '/mes', desc: 'Tu sistema en línea, seguro y mejorando mes a mes.', features: ['Monitoreo y respaldos', 'Actualizaciones de seguridad', 'Horas de mejoras incluidas', 'Soporte por WhatsApp y correo'], tipo: 'Mantenimiento', payUrl: null, provisional: true},
   ],
   productos: [
