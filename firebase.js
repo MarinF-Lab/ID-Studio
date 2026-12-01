@@ -1,7 +1,9 @@
 // ── Firebase · ID Studio ──
-// La configuración web de Firebase es pública por diseño; la seguridad
-// se controla con las reglas de Firestore/Storage y con Authentication.
+// Se carga bajo demanda (import dinámico) solo cuando alguien envía el formulario.
+// La configuración web de Firebase es pública por diseño; la seguridad la dan
+// las reglas de Firestore (firestore.rules): la web solo puede CREAR mensajes.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAjCxtWTbctqsXX3ohIcbcFeDe8-jFxcnk",
@@ -12,5 +14,16 @@ const firebaseConfig = {
   appId: "1:240572086932:web:e683693942f0e32f4f9281",
 };
 
-export const app = initializeApp(firebaseConfig);
-export const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/12.19.0";
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Guarda un mensaje del formulario en la colección "mensajes".
+// Solo envía los campos que las reglas aceptan.
+export async function enviarMensaje({tipo, plazo, plan, nombre, correo, mensaje}) {
+  const doc = {tipo, nombre, correo, origen: "web", creado: serverTimestamp()};
+  if (plazo) doc.plazo = plazo;
+  if (plan) doc.plan = plan;
+  if (mensaje) doc.mensaje = mensaje;
+  const ref = await addDoc(collection(db, "mensajes"), doc);
+  return ref.id;
+}

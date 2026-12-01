@@ -1,0 +1,32 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Mensajes del formulario de contacto.
+    // La web solo puede CREAR mensajes válidos; se leen desde la consola de Firebase.
+    match /mensajes/{id} {
+      allow create: if validMensaje(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // Todo lo demás, cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function validMensaje(d) {
+      return d.keys().hasOnly(['tipo', 'plazo', 'plan', 'nombre', 'correo', 'mensaje', 'creado', 'origen'])
+        && d.keys().hasAll(['tipo', 'nombre', 'correo', 'creado'])
+        && d.tipo is string && d.tipo.size() > 0 && d.tipo.size() <= 80
+        && d.get('plazo', '') is string && d.get('plazo', '').size() <= 60
+        && d.get('plan', '') is string && d.get('plan', '').size() <= 80
+        && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 100
+        && d.correo is string && d.correo.size() <= 200
+        && d.correo.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && d.get('mensaje', '') is string && d.get('mensaje', '').size() <= 2000
+        && d.get('origen', '') is string && d.get('origen', '').size() <= 40
+        && d.creado == request.time;
+    }
+  }
+}

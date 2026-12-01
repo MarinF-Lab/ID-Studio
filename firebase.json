@@ -9,6 +9,7 @@
       "DESIGN.md",
       "README*",
       "firebase.json",
+      "firestore.rules",
       "package-lock.json",
       "package.json",
       "tools/**"
@@ -60,5 +61,8 @@
         ]
       }
     ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
   }
 }

@@ -44,6 +44,9 @@ function fitScale(box, w0, h0, max = 1) { const fit = () => box.style.setPropert
 /* ═══ Escenas ═══ */
 const scenes = [...document.querySelectorAll('.scene')].map(el => ({el, inner: el.querySelector('.inner'), name: el.dataset.name, hash: el.dataset.hash, enter() {}, leave() {}}));
 let cur = 0, busy = false;
+const byHash = h => scenes.find(s => s.hash === h);
+// acepta índice o nombre de escena ('portafolio', 'contacto', …)
+const sceneIdx = t => typeof t === 'number' ? t : /^\d+$/.test(t) ? +t : scenes.findIndex(s => s.hash === t);
 // Encaje en escritorio: si a una escena le sobran pocos píxeles de alto, se reduce
 // con zoom (hasta un 85 %) para que se vea completa sin desplazarse dentro.
 function fitScene(sc) {
@@ -75,11 +78,13 @@ if (window.Lenis && !REDUCED) {
   requestAnimationFrame(lraf);
 }
 function updateChrome() {
-  document.querySelectorAll('[data-go]').forEach(b => { if (b.closest('.nav-links,.dots,.menu-sheet')) b.setAttribute('aria-current', String(+b.dataset.go === cur)); });
+  document.querySelectorAll('[data-go]').forEach(b => { if (b.closest('.nav-links,.dots,.menu-sheet')) b.setAttribute('aria-current', String(b.dataset.go === scenes[cur].hash)); });
+  $('hudTot').textContent = String(scenes.length).padStart(2, '0');
   $('progress').style.width = ((cur + 1) / scenes.length * 100) + '%';
   $('hudN').textContent = String(cur + 1).padStart(2, '0'); $('hudName').textContent = scenes[cur].name;
 }
 function go(to) {
+  to = sceneIdx(to); if (to < 0) return;
   to = clamp(to, 0, scenes.length - 1);
   if (busy || to === cur) return;
   setMenu(false);
@@ -123,7 +128,7 @@ menuBtn.addEventListener('click', () => setMenu(menuSheet.hidden));
 document.addEventListener('click', e => {
   if (!menuSheet.hidden && !e.target.closest('#menuSheet,#menuBtn')) setMenu(false);
   const b = e.target.closest('[data-go]'); if (!b) return;
-  e.preventDefault(); setMenu(false); go(+b.dataset.go);
+  e.preventDefault(); setMenu(false); go(b.dataset.go);
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !menuSheet.hidden) { setMenu(false); menuBtn.focus(); } });
 
@@ -207,18 +212,22 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     introTimer = setTimeout(tickType, 700);
   }
   const CMDS = {
-    ayuda: () => { print('<span class="dim">comandos:</span> inicio · servicios · portafolio · proceso · contacto · proyectos · limpiar'); },
+    ayuda: () => { print('<span class="dim">comandos:</span> portafolio · servicios · planes · nosotros · proceso · contacto · proyectos · limpiar'); },
     help: () => CMDS.ayuda(),
     inicio: () => print('<span class="ok">✓ ya estás en inicio</span>'),
-    servicios: () => nav(1, 'servicios'),
-    portafolio: () => nav(2, 'portafolio'),
+    servicios: () => nav('servicios'),
+    portafolio: () => nav('portafolio'),
+    planes: () => nav('planes'),
+    precios: () => nav('planes'),
+    nosotros: () => nav('nosotros'),
+    equipo: () => nav('nosotros'),
     proyectos: () => { print('<span class="ok">9 en producción · 2 beta · 1 en desarrollo</span>'); print('<span class="dim">escribe "portafolio" para verlos</span>'); },
-    proceso: () => nav(3, 'proceso'),
-    contacto: () => nav(4, 'contacto'),
+    proceso: () => { window.showAbout?.('proceso'); nav('nosotros', 'cómo trabajamos'); },
+    contacto: () => nav('contacto'),
     limpiar: () => { lines.length = 0; out.innerHTML = ''; },
     clear: () => CMDS.limpiar(),
   };
-  function nav(i, name) { print(`<span class="ok">→ abriendo ${name}…</span>`); setTimeout(() => go(i), 420); }
+  function nav(h, label = h) { print(`<span class="ok">→ abriendo ${label}…</span>`); setTimeout(() => go(h), 420); }
   function run(raw) {
     const cmd = raw.trim().toLowerCase();
     if (!cmd) return;
@@ -237,8 +246,8 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     typeIt();
   }));
   playIntro();
-  scenes[0].enter = () => { if (!REDUCED) loop.start(); };
-  scenes[0].leave = () => loop.stop();
+  byHash('inicio').enter = () => { if (!REDUCED) loop.start(); };
+  byHash('inicio').leave = () => loop.stop();
 }
 
 /* ═══ 2 · Servicios: selector que recompone la escena ═══ */
@@ -268,7 +277,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   tabs.forEach((t, i) => {
     t.addEventListener('click', e => {
       const q = e.target.closest('.quote');
-      if (q && t.getAttribute('aria-selected') === 'true') { window.presetWizard?.(q.dataset.quote); go(4); return; }
+      if (q && t.getAttribute('aria-selected') === 'true') { window.presetWizard?.(q.dataset.quote); go('contacto'); return; }
       select(t.dataset.k);
     });
     t.addEventListener('keydown', e => {
@@ -282,8 +291,8 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   if (FINE) addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; }, {passive: true});
   let raf = 0;
   const step = () => { cx.t = ptr.x * 5; cy.t = -ptr.y * 4; cx.step(1 / 60); cy.step(1 / 60); compo.style.transform = `translate(-50%,-50%) scale(var(--s,1)) perspective(1200px) rotateY(${cx.x}deg) rotateX(${cy.x}deg)`; raf = requestAnimationFrame(step); };
-  scenes[1].enter = () => { if (!REDUCED && FINE) { cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
-  scenes[1].leave = () => cancelAnimationFrame(raf);
+  byHash('servicios').enter = () => { if (!REDUCED && FINE) { cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
+  byHash('servicios').leave = () => cancelAnimationFrame(raf);
 }
 
 /* ═══ 3 · Portafolio: arco con filtros ═══ */
@@ -386,8 +395,8 @@ const P = window.PROJECTS || [];
     layout();
   });
   setFilter('all');
-  scenes[2].enter = () => { lastUse = performance.now(); size(); if (REDUCED) { pos.x = pos.t; layout(); } else loop.start(); };
-  scenes[2].leave = () => loop.stop();
+  byHash('portafolio').enter = () => { lastUse = performance.now(); size(); if (REDUCED) { pos.x = pos.t; layout(); } else loop.start(); };
+  byHash('portafolio').leave = () => loop.stop();
   if (REDUCED) { const snap = () => { pos.x = pos.t; layout(); }; ['prevBtn', 'nextBtn'].forEach(id => $(id).addEventListener('click', snap)); arc.addEventListener('keydown', snap); arc.addEventListener('pointerup', snap); }
 }
 
@@ -433,27 +442,116 @@ const P = window.PROJECTS || [];
   labels.forEach((l, k) => l.addEventListener('click', () => { v.t = k; if (REDUCED) { v.x = k; apply(); } }));
   const loop = makeLoop(dt => { v.step(dt); apply(); });
   render(0); shown = 0; apply();
-  scenes[3].enter = () => { if (!REDUCED) loop.start(); };
-  scenes[3].leave = () => loop.stop();
+  window.procLoop = loop;
 }
 
-/* ═══ 5 · Contacto: formulario por pasos ═══ */
+/* ═══ Utilidades de contenido ═══ */
+const escH = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// Control segmentado (pestañas): clic y flechas izquierda/derecha
+function segmented(root, onChange) {
+  const btns = [...root.querySelectorAll('[role="tab"]')];
+  const set = (b, focus) => { btns.forEach(x => { const on = x === b; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; }); if (focus) b.focus(); onChange(b.dataset.k); };
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => { if (b.getAttribute('aria-selected') !== 'true') set(b); });
+    b.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); set(btns[(i + 1) % btns.length], true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); set(btns[(i - 1 + btns.length) % btns.length], true); }
+    });
+  });
+  return k => { const b = btns.find(x => x.dataset.k === k); if (b && b.getAttribute('aria-selected') !== 'true') set(b); };
+}
+// Cambia el contenido de un panel con un deslizamiento por capas
+function swapIn(el, dir) {
+  if (REDUCED) return;
+  [...el.children].forEach((c, i) => c.animate([{transform: `translate3d(${dir * 46}px,10px,0)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 760, delay: i * 60, easing: EASE_OUT, fill: 'backwards'}));
+}
+
+/* ═══ 4 · Planes ═══ */
 {
-  const steps = [...document.querySelectorAll('.wstep')], data = {tipo: '', plazo: '', nombre: '', correo: '', mensaje: ''};
-  let s = 0;
-  const back = $('wBack'), next = $('wNext');
+  const PL = window.PLANS || {servicios: [], productos: []};
+  const box = $('plans'); let curK = 'servicios';
+  function card(p, i) {
+    const cta = p.payUrl
+      ? `<a class="btn btn-primary" href="${escH(p.payUrl)}" target="_blank" rel="noopener">Contratar <span class="arr">↗</span></a>`
+      : `<button class="btn ${p.featured ? 'btn-primary' : 'btn-ghost'}" type="button" data-plan="${i}">Cotizar este plan <span class="arr">→</span></button>`;
+    return `<article class="plan${p.featured ? ' featured' : ''}">
+      ${p.featured ? '<span class="badge">Más elegido</span>' : ''}
+      <div class="plan-top"><h3>${escH(p.name)}</h3>${p.provisional ? '<span class="ex">Ejemplo</span>' : ''}</div>
+      <div class="price"><b>${escH(p.price)}</b>${p.period ? `<span>${escH(p.period)}</span>` : ''}</div>
+      <p>${escH(p.desc)}</p>
+      <ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul>
+      ${cta}
+    </article>`;
+  }
+  function render(k, dir = 0) {
+    const list = PL[k] || []; curK = k;
+    box.style.setProperty('--n', Math.max(1, list.length));
+    box.innerHTML = list.map(card).join('');
+    if (dir) swapIn(box, dir);
+    setTimeout(() => window.fitScene(), dir ? 800 : 0);
+  }
+  segmented($('planSeg'), k => render(k, k === 'productos' ? 1 : -1));
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-plan]'); if (!b) return;
+    const p = PL[curK][+b.dataset.plan];
+    window.presetWizard?.(p.tipo || 'Otro / aún no sé', p.name);
+    go('contacto');
+  });
+  render('servicios');
+}
+
+/* ═══ 5 · Nosotros: equipo, testimonios y proceso ═══ */
+{
+  const TEAM = window.TEAM || [], QUOTES = window.TESTIMONIALS || [];
+  $('team').innerHTML = TEAM.map(m => `<article class="member" style="--c:${escH(m.color || '#F95A8A')}">
+      <div class="avatar">${m.photo ? `<img src="${escH(m.photo)}" alt="" width="72" height="72" loading="lazy">` : escH(m.initials || (m.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2))}</div>
+      <div><div class="member-top"><h3>${escH(m.name)}</h3>${m.provisional ? '<span class="ex">Ejemplo</span>' : ''}</div><div class="role">${escH(m.role)}</div></div>
+      <p>${escH(m.bio)}</p>
+    </article>`).join('');
+  $('team').style.setProperty('--n', Math.max(1, Math.min(TEAM.length, 4)));
+  if (QUOTES.length) {
+    $('quotes').innerHTML = QUOTES.map(q => `<figure class="quote-card"><blockquote>“${escH(q.quote)}”</blockquote><figcaption><b>${escH(q.name)}</b> · ${escH(q.company)}</figcaption></figure>`).join('');
+    $('quotes').hidden = false;
+  }
+  const panels = {equipo: $('panelEquipo'), proceso: $('panelProceso')};
+  let curK = 'equipo';
+  function show(k) {
+    if (k === curK) return;
+    const dir = k === 'proceso' ? 1 : -1; curK = k;
+    Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== k; });
+    swapIn(panels[k], dir);
+    if (k === 'proceso' && scenes[cur] === byHash('nosotros') && !REDUCED) window.procLoop?.start(); else window.procLoop?.stop();
+    setTimeout(() => window.fitScene(), 800);
+  }
+  const select = segmented($('aboutSeg'), show);
+  window.showAbout = k => select(k);
+  byHash('nosotros').enter = () => { if (curK === 'proceso' && !REDUCED) window.procLoop?.start(); };
+  byHash('nosotros').leave = () => window.procLoop?.stop();
+}
+
+/* ═══ 6 · Contacto: formulario por pasos → Firestore ═══ */
+{
+  const steps = [...document.querySelectorAll('.wstep')];
+  const blank = () => ({tipo: '', plazo: '', plan: '', nombre: '', correo: '', mensaje: ''});
+  let data = blank(), s = 0, sending = false;
+  const back = $('wBack'), next = $('wNext'), mail = () => $('mailTxt').textContent.trim();
+  const WA = (window.SITE || {}).whatsapp;
+  const waLink = text => `https://wa.me/${String(WA).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+  const resumen = () => `Hola ID Studio, soy ${data.nombre}.\nNecesito: ${data.tipo}${data.plan ? ` (plan ${data.plan})` : ''}\nPlazo: ${data.plazo || '—'}\nCorreo: ${data.correo}${data.mensaje ? `\n\n${data.mensaje}` : ''}`;
+  if (WA) { $('waLeft').href = waLink('Hola ID Studio, quiero cotizar un proyecto.'); $('waLeft').hidden = false; }
+
   function valid() {
     if (s === 0) return !!data.tipo;
     if (s === 1) return !!data.plazo;
-    if (s === 2) return true;
     return true;
   }
   function chrome() {
     [...$('wSteps').children].forEach((i, k) => i.classList.toggle('on', k <= s));
-    $('wCount').textContent = `PASO ${s + 1} DE 4`;
-    back.disabled = s === 0;
-    next.innerHTML = s === 3 ? 'Copiar resumen' : s === 2 ? 'Revisar <span class="arr">→</span>' : 'Siguiente <span class="arr">→</span>';
-    next.disabled = !valid();
+    $('wCount').textContent = s === 4 ? 'ENVIADO' : `PASO ${s + 1} DE 4`;
+    document.querySelector('.w-nav').hidden = s === 4;
+    back.disabled = s === 0 || sending;
+    next.innerHTML = sending ? 'Enviando…' : s === 3 ? 'Enviar mensaje <span class="arr">→</span>' : s === 2 ? 'Revisar <span class="arr">→</span>' : 'Siguiente <span class="arr">→</span>';
+    next.disabled = sending || !valid();
   }
   function show(to) {
     const dir = to > s ? 1 : -1, a = steps[s], b = steps[to];
@@ -467,41 +565,61 @@ const P = window.PROJECTS || [];
     setTimeout(() => window.fitScene(), 750);
   }
   function summary() {
-    const rows = [['Necesito', data.tipo], ['Plazo', data.plazo], ['Nombre', data.nombre], ['Correo', data.correo], ['Mensaje', data.mensaje || '—']];
-    $('summary').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b></b></div>`).join('');
-    [...$('summary').children].forEach((d, i) => d.querySelector('b').textContent = rows[i][1]);
+    const rows = [['Necesito', data.tipo], ...(data.plan ? [['Plan', data.plan]] : []), ['Plazo', data.plazo], ['Nombre', data.nombre], ['Correo', data.correo], ['Mensaje', data.mensaje || '—']];
+    $('summary').innerHTML = rows.map(() => '<div><span></span><b></b></div>').join('');
+    [...$('summary').children].forEach((d, i) => { d.querySelector('span').textContent = rows[i][0]; d.querySelector('b').textContent = rows[i][1]; });
+    $('wSendErr').textContent = '';
   }
+  function markOpts(field, v) { document.querySelectorAll(`.opts[data-field="${field}"] .opt`).forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === v))); }
   document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e => {
     const o = e.target.closest('.opt'); if (!o) return;
-    g.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x === o)));
-    data[g.dataset.field] = o.dataset.v; chrome();
+    data[g.dataset.field] = o.dataset.v; markOpts(g.dataset.field, o.dataset.v);
+    if (g.dataset.field === 'tipo') data.plan = '';
+    chrome();
     setTimeout(() => { if (s < 2 && valid()) show(s + 1); }, REDUCED ? 0 : 280);
   }));
-  next.addEventListener('click', async () => {
+  async function send() {
+    sending = true; chrome();
+    try {
+      const fb = await import(new URL(document.body.dataset.firebase || 'firebase.js', location.href).href);
+      await fb.enviarMensaje(data);
+      $('sentName').textContent = data.nombre; $('sentMail').textContent = data.correo;
+      if (WA) { $('waSent').href = waLink(resumen()); $('waSent').hidden = false; }
+      sending = false; show(4);
+    } catch (err) {
+      sending = false; chrome();
+      $('wSendErr').textContent = `No pudimos enviar el mensaje. Revisa tu conexión e inténtalo de nuevo, o escríbenos a ${mail()}.`;
+    }
+  }
+  next.addEventListener('click', () => {
+    if (sending) return;
     if (s === 2) {
       data.nombre = $('fName').value.trim(); data.correo = $('fMail').value.trim(); data.mensaje = $('fMsg').value.trim();
       if (!data.nombre || !data.correo || !$('fMail').checkValidity()) { $('wErr').textContent = 'Escribe tu nombre y un correo válido para continuar.'; return; }
+      if (data.mensaje.length > 2000) { $('wErr').textContent = 'El mensaje puede tener hasta 2000 caracteres.'; return; }
       $('wErr').textContent = ''; return show(3);
     }
-    if (s === 3) {
-      const txt = `Hola ID Studio,\n\nNecesito: ${data.tipo}\nPlazo: ${data.plazo}\nNombre: ${data.nombre}\nCorreo: ${data.correo}\n\n${data.mensaje}`;
-      try { await navigator.clipboard.writeText(txt); $('wOk').textContent = 'Resumen copiado. Pégalo en un correo a id.studio.tecserv@gmail.com.'; }
-      catch { $('wOk').textContent = 'No se pudo copiar automáticamente. Escríbenos a id.studio.tecserv@gmail.com con estos datos.'; }
-      return;
-    }
+    if (s === 3) return send();
     if (valid()) show(s + 1);
   });
-  back.addEventListener('click', () => { if (s > 0) show(s - 1); });
-  window.presetWizard = v => {
-    const g = document.querySelector('.opts[data-field="tipo"]');
-    g.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === v)));
-    data.tipo = v;
-    if (s === 0) { steps[0].hidden = true; steps[1].hidden = false; s = 1; chrome(); }
+  back.addEventListener('click', () => { if (s > 0 && s < 4) show(s - 1); });
+  function reset() {
+    data = blank(); markOpts('tipo', ''); markOpts('plazo', '');
+    ['fName', 'fMail', 'fMsg'].forEach(id => { $(id).value = ''; });
+    steps.forEach((st, i) => { st.getAnimations().forEach(x => x.cancel()); st.hidden = i !== 0; });
+    s = 0; chrome();
+  }
+  $('wAgain').addEventListener('click', () => { reset(); setTimeout(() => window.fitScene(), 50); });
+  // Desde Servicios o Planes: preselecciona lo que el visitante eligió
+  window.presetWizard = (tipo, plan = '') => {
+    if (s === 4) reset();
+    data.tipo = tipo; data.plan = plan; markOpts('tipo', tipo);
+    if (s === 0) { steps[0].hidden = true; steps[1].hidden = false; s = 1; }
+    chrome();
   };
   chrome();
   $('copyMail').addEventListener('click', async e => {
-    const t = $('mailTxt').textContent;
-    try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; }
+    try { await navigator.clipboard.writeText(mail()); e.target.textContent = 'Copiado'; }
     catch { const r = document.createRange(); r.selectNodeContents($('mailTxt')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); e.target.textContent = 'Seleccionado'; }
     setTimeout(() => e.target.textContent = 'Copiar', 1800);
   });

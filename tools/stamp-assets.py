@@ -9,14 +9,14 @@ cambia su URL y el navegador descarga la versión nueva.
 import hashlib, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = ["styles.css", "script.js", "projects.js", "vendor/lenis.min.js"]
+ASSETS = ["styles.css", "script.js", "projects.js", "content.js", "firebase.js", "vendor/lenis.min.js"]
 
 def main():
     html_path = ROOT / "index.html"
     html = html_path.read_text(encoding="utf-8")
     for rel in ASSETS:
         digest = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()[:10]
-        pattern = re.compile(r'((?:href|src)=")' + re.escape(rel) + r'(?:\?v=[0-9a-f]+)?(")')
+        pattern = re.compile(r'((?:href|src|data-firebase)=")' + re.escape(rel) + r'(?:\?v=[0-9a-f]+)?(")')
         html, n = pattern.subn(rf"\g<1>{rel}?v={digest}\g<2>", html)
         if n == 0:
             sys.exit(f"No se encontró {rel} en index.html")

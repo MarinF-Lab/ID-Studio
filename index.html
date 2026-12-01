@@ -31,20 +31,21 @@
   <link rel="manifest" href="site.webmanifest">
   <link rel="preload" href="assets/fonts/archivo-wdth112-800-900-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=35d36827e9">
+  <link rel="stylesheet" href="styles.css?v=073c524902">
 </head>
-<body>
+<body data-firebase="firebase.js?v=f47e3e1327">
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="#inicio" data-go="0" aria-label="ID Studio, inicio"><img src="assets/images/isotipo-96.webp" width="34" height="34" alt="">ID <i>STUDIO</i></a>
+    <a class="brand" href="#inicio" data-go="inicio" aria-label="ID Studio, inicio"><img src="assets/images/isotipo-96.webp" width="34" height="34" alt="">ID <i>STUDIO</i></a>
     <nav class="nav-links" aria-label="Escenas">
-      <a href="#inicio" data-go="0">Inicio</a>
-      <a href="#servicios" data-go="1">Servicios</a>
-      <a href="#portafolio" data-go="2">Portafolio</a>
-      <a href="#proceso" data-go="3">Proceso</a>
-      <a href="#contacto" data-go="4">Contacto</a>
+      <a href="#inicio" data-go="inicio">Inicio</a>
+      <a href="#portafolio" data-go="portafolio">Portafolio</a>
+      <a href="#servicios" data-go="servicios">Servicios</a>
+      <a href="#planes" data-go="planes">Planes</a>
+      <a href="#nosotros" data-go="nosotros">Nosotros</a>
+      <a href="#contacto" data-go="contacto">Contacto</a>
     </nav>
-    <a class="btn btn-primary" href="#contacto" data-go="4">Hablemos</a>
+    <a class="btn btn-primary" href="#contacto" data-go="contacto">Hablemos</a>
     <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuSheet" aria-label="Abrir menú"><span></span><span></span></button>
   </div>
   <div class="progress" id="progress"></div>
@@ -52,23 +53,25 @@
 
 <div class="menu-sheet" id="menuSheet" hidden>
   <nav aria-label="Menú">
-    <a href="#inicio" data-go="0"><b>01</b>Inicio</a>
-    <a href="#servicios" data-go="1"><b>02</b>Servicios</a>
-    <a href="#portafolio" data-go="2"><b>03</b>Portafolio</a>
-    <a href="#proceso" data-go="3"><b>04</b>Proceso</a>
-    <a href="#contacto" data-go="4"><b>05</b>Contacto</a>
+    <a href="#inicio" data-go="inicio"><b>01</b>Inicio</a>
+    <a href="#portafolio" data-go="portafolio"><b>02</b>Portafolio</a>
+    <a href="#servicios" data-go="servicios"><b>03</b>Servicios</a>
+    <a href="#planes" data-go="planes"><b>04</b>Planes</a>
+    <a href="#nosotros" data-go="nosotros"><b>05</b>Nosotros</a>
+    <a href="#contacto" data-go="contacto"><b>06</b>Contacto</a>
   </nav>
 </div>
 
 <nav class="dots" id="dots" aria-label="Ir a escena">
-  <button data-go="0"><span>Inicio</span></button>
-  <button data-go="1"><span>Servicios</span></button>
-  <button data-go="2"><span>Portafolio</span></button>
-  <button data-go="3"><span>Proceso</span></button>
-  <button data-go="4"><span>Contacto</span></button>
+  <button data-go="inicio"><span>Inicio</span></button>
+  <button data-go="portafolio"><span>Portafolio</span></button>
+  <button data-go="servicios"><span>Servicios</span></button>
+  <button data-go="planes"><span>Planes</span></button>
+  <button data-go="nosotros"><span>Nosotros</span></button>
+  <button data-go="contacto"><span>Contacto</span></button>
 </nav>
 
-<div class="hud" aria-hidden="true"><span><b id="hudN">01</b> / 05 · <span id="hudName">Inicio</span></span><span class="hint"><i></i><span>Desliza, usa ↓ o los puntos</span></span></div>
+<div class="hud" aria-hidden="true"><span><b id="hudN">01</b> / <span id="hudTot">06</span> · <span id="hudName">Inicio</span></span><span class="hint"><i></i><span>Desliza, usa ↓ o los puntos</span></span></div>
 
 <main>
 <!-- 1 · INICIO -->
@@ -81,8 +84,8 @@
         <h1 class="disp t" data-z=".35">Tecnología que <em class="hl">se siente</em> real.</h1>
         <p class="lead t" data-z=".5">Apps, plataformas y webs a medida. Las diseñamos en detalle, las construimos para durar y las mantenemos en producción.</p>
         <div class="ctas t" data-z=".6">
-          <button class="btn btn-primary" data-go="2">Ver portafolio <span class="arr">→</span></button>
-          <button class="btn btn-ghost" data-go="4">Cotizar proyecto</button>
+          <button class="btn btn-primary" data-go="portafolio">Ver portafolio <span class="arr">→</span></button>
+          <button class="btn btn-ghost" data-go="planes">Ver planes</button>
         </div>
         <div class="try t" data-z=".7">PRUEBA EN LA TERMINAL:
           <button data-cmd="servicios">servicios</button><button data-cmd="portafolio">portafolio</button><button data-cmd="ayuda">ayuda</button>
@@ -117,7 +120,30 @@
   </div></div>
 </section>
 
-<!-- 2 · SERVICIOS -->
+<!-- 2 · PORTAFOLIO -->
+<section class="scene" id="s-portafolio" data-name="Portafolio" data-hash="portafolio" aria-label="Portafolio" hidden>
+  <div class="glow t" data-z="0" id="pGlow"></div>
+  <div class="inner"><div class="frame">
+    <div class="sec-head t" data-z=".2" style="margin-bottom:6px">
+      <div><div class="eyebrow">Portafolio</div><h2 class="disp">Sistemas <em class="hl">en órbita</em>.</h2></div>
+      <div class="filters" id="filters" role="group" aria-label="Filtrar proyectos"></div>
+    </div>
+    <div class="arc t" data-z=".6" id="arc" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Proyectos. Usa las flechas izquierda y derecha."></div>
+    <div class="p-row t" data-z=".9">
+      <span class="counter"><b id="pIdx">01</b> / <span id="pTot">12</span></span>
+      <div class="p-info" aria-live="polite"><div class="p-swap" id="pSwap">
+        <span class="p-status st-live" id="pStatus"><i></i><span id="pStatusTxt">En producción</span></span>
+        <h3 class="p-name disp" id="pName"></h3>
+        <p class="p-desc" id="pDesc"></p>
+        <div class="p-stack" id="pStack"></div>
+        <div class="p-links" id="pLinks"></div>
+      </div></div>
+      <div style="display:flex;gap:10px"><button class="round" id="prevBtn" aria-label="Proyecto anterior">←</button><button class="round" id="nextBtn" aria-label="Proyecto siguiente">→</button></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3 · SERVICIOS -->
 <section class="scene" id="s-servicios" data-name="Servicios" data-hash="servicios" aria-label="Servicios" hidden>
   <div class="glow t" data-z="0" id="svcGlow"></div>
   <div class="inner"><div class="frame">
@@ -179,57 +205,61 @@
   </div></div>
 </section>
 
-<!-- 3 · PORTAFOLIO -->
-<section class="scene" id="s-portafolio" data-name="Portafolio" data-hash="portafolio" aria-label="Portafolio" hidden>
-  <div class="glow t" data-z="0" id="pGlow"></div>
-  <div class="inner"><div class="frame">
-    <div class="sec-head t" data-z=".2" style="margin-bottom:6px">
-      <div><div class="eyebrow">Portafolio</div><h2 class="disp">Sistemas <em class="hl">en órbita</em>.</h2></div>
-      <div class="filters" id="filters" role="group" aria-label="Filtrar proyectos"></div>
-    </div>
-    <div class="arc t" data-z=".6" id="arc" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Proyectos. Usa las flechas izquierda y derecha."></div>
-    <div class="p-row t" data-z=".9">
-      <span class="counter"><b id="pIdx">01</b> / <span id="pTot">12</span></span>
-      <div class="p-info" aria-live="polite"><div class="p-swap" id="pSwap">
-        <span class="p-status st-live" id="pStatus"><i></i><span id="pStatusTxt">En producción</span></span>
-        <h3 class="p-name disp" id="pName"></h3>
-        <p class="p-desc" id="pDesc"></p>
-        <div class="p-stack" id="pStack"></div>
-        <div class="p-links" id="pLinks"></div>
-      </div></div>
-      <div style="display:flex;gap:10px"><button class="round" id="prevBtn" aria-label="Proyecto anterior">←</button><button class="round" id="nextBtn" aria-label="Proyecto siguiente">→</button></div>
-    </div>
-  </div></div>
-</section>
-
-<!-- 4 · PROCESO -->
-<section class="scene" id="s-proceso" data-name="Proceso" data-hash="proceso" aria-label="Proceso" hidden>
+<!-- 4 · PLANES -->
+<section class="scene" id="s-planes" data-name="Planes" data-hash="planes" aria-label="Planes" hidden>
   <div class="glow t" data-z="0"></div>
   <div class="inner"><div class="frame">
     <div class="sec-head t" data-z=".2">
-      <div><div class="eyebrow">Proceso</div><h2 class="disp">Cómo <em class="hl">trabajamos</em>.</h2></div>
-      <p>Arrastra el control por la línea para ver qué recibes en cada etapa.</p>
-    </div>
-    <div class="proc">
-      <div class="t" data-z=".45" id="procText">
-        <div class="proc-num" id="procNum"><b>0</b>1</div>
-        <h3 id="procTitle"></h3>
-        <p id="procDesc"></p>
+      <div><div class="eyebrow">Planes</div><h2 class="disp">Precios <em class="hl">claros</em>.</h2></div>
+      <div class="seg" role="tablist" aria-label="Tipo de plan" id="planSeg">
+        <button role="tab" aria-selected="true" aria-controls="plans" data-k="servicios">Servicios</button>
+        <button role="tab" aria-selected="false" aria-controls="plans" data-k="productos" tabindex="-1">Productos</button>
       </div>
-      <div class="deliv t" data-z=".8" id="deliv" aria-live="polite"></div>
     </div>
-    <div class="track-wrap t" data-z="1">
-      <div class="track" id="track" role="slider" tabindex="0" aria-label="Etapa del proceso" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
-        <div class="rail"></div><div class="fill" id="fill"></div>
-        <span class="stop" style="left:0"></span><span class="stop" style="left:33.333%"></span><span class="stop" style="left:66.666%"></span><span class="stop" style="left:100%"></span>
-        <div class="handle" id="handle">↔</div>
+    <div class="plans t" data-z=".6" id="plans" role="tabpanel"></div>
+    <p class="plans-note t" data-z=".85">Precios en pesos chilenos. Cada proyecto parte con una cotización sin costo. ¿No encuentras lo que buscas? <button class="link" data-go="contacto">Cuéntanos tu caso</button></p>
+  </div></div>
+</section>
+
+<!-- 5 · NOSOTROS (equipo + proceso) -->
+<section class="scene" id="s-nosotros" data-name="Nosotros" data-hash="nosotros" aria-label="Nosotros" hidden>
+  <div class="glow t" data-z="0"></div>
+  <div class="inner"><div class="frame">
+    <div class="sec-head t" data-z=".2">
+      <div><div class="eyebrow">Nosotros</div><h2 class="disp">Personas detrás de cada <em class="hl">sistema</em>.</h2></div>
+      <div class="seg" role="tablist" aria-label="Sobre nosotros" id="aboutSeg">
+        <button role="tab" aria-selected="true" aria-controls="panelEquipo" data-k="equipo">Equipo</button>
+        <button role="tab" aria-selected="false" aria-controls="panelProceso" data-k="proceso" tabindex="-1">Cómo trabajamos</button>
       </div>
-      <div class="labels" id="labels"><button>Descubrir</button><button>Diseñar</button><button>Construir</button><button>Operar</button></div>
+    </div>
+    <div class="about-panel t" data-z=".55" id="panelEquipo" role="tabpanel">
+      <div class="team" id="team"></div>
+      <div class="quotes" id="quotes" hidden></div>
+      <p class="about-note">Estudio chileno · atención remota a todo el país · Lun–Vie 9:00–18:00</p>
+    </div>
+    <div class="about-panel t" data-z=".55" id="panelProceso" role="tabpanel" hidden>
+      <p class="proc-hint">Arrastra el control por la línea para ver qué recibes en cada etapa.</p>
+      <div class="proc">
+        <div id="procText">
+          <div class="proc-num" id="procNum"><b>0</b>1</div>
+          <h3 id="procTitle"></h3>
+          <p id="procDesc"></p>
+        </div>
+        <div class="deliv" id="deliv" aria-live="polite"></div>
+      </div>
+      <div class="track-wrap">
+        <div class="track" id="track" role="slider" tabindex="0" aria-label="Etapa del proceso" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+          <div class="rail"></div><div class="fill" id="fill"></div>
+          <span class="stop" style="left:0"></span><span class="stop" style="left:33.333%"></span><span class="stop" style="left:66.666%"></span><span class="stop" style="left:100%"></span>
+          <div class="handle" id="handle">↔</div>
+        </div>
+        <div class="labels" id="labels"><button>Descubrir</button><button>Diseñar</button><button>Construir</button><button>Operar</button></div>
+      </div>
     </div>
   </div></div>
 </section>
 
-<!-- 5 · CONTACTO -->
+<!-- 6 · CONTACTO -->
 <section class="scene" id="s-contacto" data-name="Contacto" data-hash="contacto" aria-label="Contacto" hidden>
   <div class="glow t" data-z="0"></div>
   <div class="inner"><div class="frame">
@@ -240,6 +270,7 @@
         <p class="t" data-z=".5" style="color:var(--ink-2);max-width:440px;margin:0">Responde tres preguntas y te contestamos en menos de 24 horas con una propuesta inicial sin costo.</p>
         <div class="t" data-z=".6">
           <div class="mail"><code id="mailTxt">id.studio.tecserv@gmail.com</code><button type="button" id="copyMail">Copiar</button></div>
+          <a class="btn btn-wa" id="waLeft" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Escríbenos por WhatsApp</a>
           <p class="note">Chile · atención remota a todo el país · Lun–Vie 9:00–18:00</p>
           <p class="foot">© <span id="year">2026</span> ID STUDIO — TECHNOLOGY SERVICES</p>
         </div>
@@ -277,7 +308,16 @@
           <div class="wstep" data-step="3" hidden>
             <h3>Revisa tu mensaje</h3>
             <div class="summary" id="summary"></div>
-            <p class="ok-msg" id="wOk">En esta vista previa el formulario no envía. Copia el resumen y mándalo a nuestro correo.</p>
+            <p class="err" id="wSendErr" aria-live="polite"></p>
+          </div>
+          <div class="wstep sent" data-step="4" hidden>
+            <div class="sent-mark" aria-hidden="true">✓</div>
+            <h3>¡Mensaje enviado!</h3>
+            <p>Gracias, <span id="sentName"></span>. Te respondemos en menos de 24 horas en <b id="sentMail"></b>.</p>
+            <div class="sent-actions">
+              <a class="btn btn-wa" id="waSent" href="#" target="_blank" rel="noopener" hidden>Seguir por WhatsApp</a>
+              <button class="btn btn-ghost" id="wAgain" type="button">Enviar otro mensaje</button>
+            </div>
           </div>
         </div>
         <div class="w-nav">
@@ -291,8 +331,9 @@
 </main>
 
 <script src="vendor/lenis.min.js?v=15ed2caf24"></script>
+<script src="content.js?v=b2d4d6ed5d"></script>
 <script src="projects.js?v=57c7f84488"></script>
-<script src="script.js?v=15e3ff14d9"></script>
+<script src="script.js?v=85a6e8afb5"></script>
 <!-- firebase.js se cargará cuando el formulario se conecte a Firestore -->
 </body>
 </html>
