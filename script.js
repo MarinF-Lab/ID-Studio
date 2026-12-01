@@ -38,11 +38,33 @@ function enterLayers(els, dir, base = 260, dist = 1) {
       {duration: REDUCED ? 220 : 980, delay: REDUCED ? 120 : base + z * 120, easing: REDUCED ? 'linear' : EASE_OUT, fill: 'backwards'});
   });
 }
-function fitScale(box, w0, max = 1) { const fit = () => box.style.setProperty('--s', Math.min(max, box.clientWidth / w0)); new ResizeObserver(fit).observe(box); fit(); }
+// Escala una composición para que quepa en su caja, por ancho y por alto
+function fitScale(box, w0, h0, max = 1) { const fit = () => box.style.setProperty('--s', Math.min(max, box.clientWidth / w0, box.clientHeight / h0 || max)); new ResizeObserver(fit).observe(box); fit(); }
 
 /* ═══ Escenas ═══ */
 const scenes = [...document.querySelectorAll('.scene')].map(el => ({el, inner: el.querySelector('.inner'), name: el.dataset.name, hash: el.dataset.hash, enter() {}, leave() {}}));
 let cur = 0, busy = false;
+// Encaje en escritorio: si a una escena le sobran pocos píxeles de alto, se reduce
+// con zoom (hasta un 85 %) para que se vea completa sin desplazarse dentro.
+function fitScene(sc) {
+  const f = sc.inner.firstElementChild, n = sc.inner;
+  f.style.zoom = ''; f.style.paddingBottom = '';
+  if (innerWidth <= 960) return;
+  const top = n.getBoundingClientRect().top, room = n.clientHeight - 44;  // 44 px libres abajo (contador de escena)
+  const bottom = () => Math.max(...[...f.children].map(c => c.getBoundingClientRect().bottom)) - top;
+  let z = 1;
+  for (let i = 0; i < 5; i++) {
+    const b = bottom();
+    if (b <= room + 1) break;
+    z *= room / b;
+    if (z < .85) { f.style.zoom = ''; return; }  // demasiado: mejor desplazarse dentro
+    f.style.zoom = z.toFixed(3);
+  }
+  // si solo sobra el margen inferior vacío, se recorta para que la escena no se desplace
+  const extra = n.scrollHeight - n.clientHeight;
+  if (extra > 0) f.style.paddingBottom = Math.max(0, parseFloat(getComputedStyle(f).paddingBottom) - extra / (z || 1) - 1) + 'px';
+}
+window.fitScene = () => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); };
 // Scroll suave dentro de cada escena (solo si el contenido es más alto que la pantalla)
 if (window.Lenis && !REDUCED) {
   scenes.forEach(s => {
@@ -66,7 +88,7 @@ function go(to) {
   from.leave();
   leaveLayers([...from.el.querySelectorAll('.t')], dir);
   from.lenis?.stop();
-  next.el.hidden = false; next.inner.scrollTop = 0; next.lenis?.resize(); next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
+  next.el.hidden = false; next.inner.scrollTop = 0; fitScene(next); next.lenis?.resize(); next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
   from.el.classList.remove('active'); next.el.classList.add('active');
   enterLayers([...next.el.querySelectorAll('.t')], dir);
   cur = to; updateChrome();
@@ -148,7 +170,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
 /* ═══ 1 · Inicio: capas + terminal interactiva ═══ */
 {
   const box = $('stageBox'), stage = $('stage');
-  fitScale(box, 620);
+  fitScale(box, 620, 560);
   const layers = [...stage.querySelectorAll('.layer')].map((el, i) => ({el, d: parseFloat(el.dataset.depth), rot: parseFloat(el.dataset.rot || 0), ph: i * 1.7, x: new Spring(0, 90, 16), y: new Spring(0, 90, 16)}));
   const tiltX = new Spring(0, 60, 14), tiltY = new Spring(0, 60, 14);
   const ptr = {x: 0, y: 0};
@@ -221,7 +243,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
 
 /* ═══ 2 · Servicios: selector que recompone la escena ═══ */
 {
-  fitScale($('compoBox'), 580);
+  fitScale($('compoBox'), 580, 470);
   const bars = $('bars'); for (let i = 0; i < 30; i++) { const h = i === 17 ? 62 : 82 + Math.round(Math.abs(Math.sin(i * 1.7)) * 18); bars.insertAdjacentHTML('beforeend', `<i class="${i === 17 ? 'w' : ''}" style="height:${h}%"></i>`); }
   const tabs = [...document.querySelectorAll('.tab')], sets = Object.fromEntries([...document.querySelectorAll('.set')].map(s => [s.dataset.set, s]));
   const COL = {sw: 'var(--signal)', wb: 'var(--violet)', mt: 'var(--online)'};
@@ -240,6 +262,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
       b.hidden = false;
       [...b.children].forEach(el => { const z = +el.dataset.z; el.animate([{transform: `translate3d(${dir * (60 + 160 * z)}px,${14 * z}px,0) rotate(${dir * 5 * z}deg)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: REDUCED ? 180 : 900, delay: REDUCED ? 0 : z * 110, easing: EASE_OUT, fill: 'backwards'}); });
       curK = k; switching = false;
+      setTimeout(() => window.fitScene(), 650);  // la pestaña abierta cambia el alto
     }, REDUCED ? 150 : 420);
   }
   tabs.forEach((t, i) => {
@@ -278,7 +301,8 @@ const P = window.PROJECTS || [];
   const pos = new Spring(0, 70, 15), hx = new Spring(0, 80, 14), hy = new Spring(0, 80, 14);
   let cw = 420, R = 540, active = -1, dragging = false, lastX = 0, lastT = 0, vel = 0, moved = 0, lastUse = performance.now(), hovered = false;
   const ptr = {x: 0, y: 0};
-  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); arc.style.setProperty('--cw', cw + 'px'); }
+  let cardK = 1;  // tarjetas más pequeñas si el carrusel es bajo (laptops)
+  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 330, .7, 1); arc.style.setProperty('--cw', cw + 'px'); }
   new ResizeObserver(size).observe(arc); size();
   const ST = {live: ['st-live', 'En producción'], beta: ['st-beta', 'Beta'], dev: ['st-dev', 'En desarrollo']};
   let swapT;
@@ -313,7 +337,7 @@ const P = window.PROJECTS || [];
       el.style.visibility = 'visible';
       const ang = d * .42, x = Math.sin(ang) * R, z = -(1 - Math.cos(ang)) * R * 1.25;
       const front = a < .5, tx = front ? hx.x : 0, ty = front ? hy.x : 0;
-      el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * 10).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(clamp(-d * 26, -62, 62) + tx).toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg) scale(${(1 - Math.min(a, 3) * .06).toFixed(3)})`;
+      el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * 10).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(clamp(-d * 26, -62, 62) + tx).toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg) scale(${((1 - Math.min(a, 3) * .06) * cardK).toFixed(3)})`;
       el.style.opacity = clamp(1 - Math.max(0, a - 1.8) * .75, 0, 1).toFixed(3);
       el.style.filter = `brightness(${(1 - Math.min(a, 2.5) * .2).toFixed(3)})`;
       el.style.zIndex = String(100 - Math.round(a * 10));
@@ -440,6 +464,7 @@ const P = window.PROJECTS || [];
         b.animate([{transform: `translate3d(${dir * 60}px,0,0)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 700, easing: EASE_OUT}); };
     }
     s = to; if (s === 3) summary(); chrome();
+    setTimeout(() => window.fitScene(), 750);
   }
   function summary() {
     const rows = [['Necesito', data.tipo], ['Plazo', data.plazo], ['Nombre', data.nombre], ['Correo', data.correo], ['Mensaje', data.mensaje || '—']];
@@ -487,7 +512,8 @@ const P = window.PROJECTS || [];
 {
   const start = fromHash();
   if (start > 0) { scenes[0].el.hidden = true; scenes[0].el.classList.remove('active'); scenes[start].el.hidden = false; scenes[start].el.classList.add('active'); cur = start; }
-  updateChrome(); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
+  fitScene(scenes[cur]); updateChrome(); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); }, 150); });
   if (cur === 0 && !REDUCED) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, 80, .35);
 }
 })();
