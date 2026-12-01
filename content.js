@@ -10,8 +10,8 @@ window.SITE = {
 
 // Equipo (escena Nosotros). photo: ruta a una imagen cuadrada, o null para usar las iniciales.
 window.TEAM = [
-  {name: 'Nombre Apellido', role: 'Socio fundador · Desarrollo', bio: 'Construye las plataformas de ID Studio, de la idea a producción.', initials: 'NA', color: '#F95A8A', photo: null, provisional: true},
-  {name: 'Nombre Apellido', role: 'Socio fundador · Diseño', bio: 'Convierte cada negocio en una identidad y unas pantallas claras y fáciles de usar.', initials: 'NA', color: '#7FA8F0', photo: null, provisional: true},
+  {name: 'Isaac Marin', role: 'Socio fundador · Desarrollo', bio: 'Construye las plataformas de ID Studio, de la idea a producción.', initials: 'IM', color: '#F95A8A', photo: null},
+  {name: 'Dionicio Toyo', role: 'Socio fundador · Comercial', bio: 'Conoce a cada cliente, entiende su negocio y se asegura de que cada proyecto resuelva lo que necesita.', initials: 'DT', color: '#7FA8F0', photo: null},
 ];
 // Tarjeta final del equipo (se muestra mientras sea distinta de null)
 window.JOIN = {title: 'Estamos creciendo', text: '¿Diseñas o programas y eres del Maule? Escríbenos: queremos sumar más personas al equipo.'};
