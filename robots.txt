@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://id-studio-53f5a.web.app/sitemap.xml

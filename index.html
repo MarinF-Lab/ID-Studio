@@ -6,14 +6,32 @@
   <title>ID Studio — Technology Services</title>
   <meta name="description" content="ID Studio — Technology Services: diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.">
   <meta name="theme-color" content="#0A1120">
+  <link rel="canonical" href="https://id-studio-53f5a.web.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ID Studio">
+  <meta property="og:locale" content="es_CL">
+  <meta property="og:title" content="ID Studio — Technology Services">
+  <meta property="og:description" content="Diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.">
+  <meta property="og:url" content="https://id-studio-53f5a.web.app/">
+  <meta property="og:image" content="https://id-studio-53f5a.web.app/assets/images/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ID Studio: Tecnología que se siente real.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ID Studio — Technology Services">
+  <meta name="twitter:description" content="Diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.">
+  <meta name="twitter:image" content="https://id-studio-53f5a.web.app/assets/images/og-image.jpg">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Organization","name":"ID Studio","alternateName":"ID Studio — Technology Services","url":"https://id-studio-53f5a.web.app/","logo":"https://id-studio-53f5a.web.app/favicon-512.png","description":"Diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.","areaServed":"CL","address":{"@type":"PostalAddress","addressCountry":"CL"}}
+  </script>
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="assets/fonts/archivo-wdth112-800-900-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=f06765cafb">
 </head>
 <body>
 <header class="nav">
@@ -27,9 +45,20 @@
       <a href="#contacto" data-go="4">Contacto</a>
     </nav>
     <a class="btn btn-primary" href="#contacto" data-go="4">Hablemos</a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuSheet" aria-label="Abrir menú"><span></span><span></span></button>
   </div>
   <div class="progress" id="progress"></div>
 </header>
+
+<div class="menu-sheet" id="menuSheet" hidden>
+  <nav aria-label="Menú">
+    <a href="#inicio" data-go="0"><b>01</b>Inicio</a>
+    <a href="#servicios" data-go="1"><b>02</b>Servicios</a>
+    <a href="#portafolio" data-go="2"><b>03</b>Portafolio</a>
+    <a href="#proceso" data-go="3"><b>04</b>Proceso</a>
+    <a href="#contacto" data-go="4"><b>05</b>Contacto</a>
+  </nav>
+</div>
 
 <nav class="dots" id="dots" aria-label="Ir a escena">
   <button data-go="0"><span>Inicio</span></button>
@@ -261,9 +290,9 @@
 </section>
 </main>
 
-<script src="vendor/lenis.min.js"></script>
-<script src="projects.js"></script>
-<script src="script.js"></script>
-<script type="module" src="firebase.js"></script>
+<script src="vendor/lenis.min.js?v=15ed2caf24"></script>
+<script src="projects.js?v=57c7f84488"></script>
+<script src="script.js?v=178eca8e09"></script>
+<!-- firebase.js se cargará cuando el formulario se conecte a Firestore -->
 </body>
 </html>

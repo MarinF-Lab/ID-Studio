@@ -53,32 +53,57 @@ if (window.Lenis && !REDUCED) {
   requestAnimationFrame(lraf);
 }
 function updateChrome() {
-  document.querySelectorAll('[data-go]').forEach(b => { if (b.closest('.nav-links') || b.closest('.dots')) b.setAttribute('aria-current', String(+b.dataset.go === cur)); });
+  document.querySelectorAll('[data-go]').forEach(b => { if (b.closest('.nav-links,.dots,.menu-sheet')) b.setAttribute('aria-current', String(+b.dataset.go === cur)); });
   $('progress').style.width = ((cur + 1) / scenes.length * 100) + '%';
   $('hudN').textContent = String(cur + 1).padStart(2, '0'); $('hudName').textContent = scenes[cur].name;
 }
 function go(to) {
   to = clamp(to, 0, scenes.length - 1);
   if (busy || to === cur) return;
+  setMenu(false);
   const from = scenes[cur], next = scenes[to], dir = to > cur ? 1 : -1;
   busy = true;
   from.leave();
   leaveLayers([...from.el.querySelectorAll('.t')], dir);
   from.lenis?.stop();
-  next.el.hidden = false; next.inner.scrollTop = 0; next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
+  next.el.hidden = false; next.inner.scrollTop = 0; next.lenis?.resize(); next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
   from.el.classList.remove('active'); next.el.classList.add('active');
   enterLayers([...next.el.querySelectorAll('.t')], dir);
   cur = to; updateChrome();
   try { history.replaceState(null, '', '#' + next.hash); } catch {}
   next.enter();
+  // accesibilidad: el foco acompaña a la escena (lectores de pantalla leen su nombre)
+  if (!next.el.contains(document.activeElement)) next.el.focus({preventScroll: true});
   setTimeout(() => { from.el.hidden = true; from.el.querySelectorAll('.t').forEach(e => e.getAnimations().forEach(a => a.cancel())); }, REDUCED ? 260 : 820);
   setTimeout(() => { busy = false; }, REDUCED ? 300 : 950);
+  // volver a medir cuando las capas ya llegaron (durante la entrada están desplazadas)
+  setTimeout(() => { if (scenes[cur] === next) next.lenis?.resize(); }, REDUCED ? 320 : 1500);
 }
 window.goScene = go;
+scenes.forEach(s => { s.el.tabIndex = -1; });
+// Menú móvil
+const menuBtn = $('menuBtn'), menuSheet = $('menuSheet');
+function setMenu(open) {
+  if (open === !menuSheet.hidden) return;
+  menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+  if (open) {
+    menuSheet.hidden = false;
+    if (!REDUCED) {
+      menuSheet.animate([{transform: 'translateY(-12px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 420, easing: EASE_OUT});
+      [...menuSheet.querySelectorAll('a')].forEach((a, i) => a.animate([{transform: 'translateY(14px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 520, delay: 40 + i * 45, easing: EASE_OUT, fill: 'backwards'}));
+    }
+    (menuSheet.querySelector('a[aria-current="true"]') || menuSheet.querySelector('a')).focus({preventScroll: true});
+  } else {
+    menuSheet.hidden = true;
+  }
+}
+menuBtn.addEventListener('click', () => setMenu(menuSheet.hidden));
 document.addEventListener('click', e => {
+  if (!menuSheet.hidden && !e.target.closest('#menuSheet,#menuBtn')) setMenu(false);
   const b = e.target.closest('[data-go]'); if (!b) return;
-  e.preventDefault(); go(+b.dataset.go);
+  e.preventDefault(); setMenu(false); go(+b.dataset.go);
 });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !menuSheet.hidden) { setMenu(false); menuBtn.focus(); } });
 
 // Rueda / trackpad: un gesto = una escena (ignora la inercia que sigue)
 const scrollIn = (el, dy) => { const l = scenes[cur].lenis; if (l) l.scrollTo(el.scrollTop + dy); else el.scrollBy({top: dy, behavior: REDUCED ? 'auto' : 'smooth'}); };
@@ -88,7 +113,11 @@ addEventListener('wheel', e => {
   if (e.ctrlKey) return;
   const now = performance.now(), gap = now - lastWheel; lastWheel = now;
   if (e.target.closest('textarea')) return;
-  if (scenes[cur].lenis?.isScrolling || canScroll(scenes[cur].inner, e.deltaY)) { acc = 0; return; }
+  // ¿queda contenido en esa dirección? (incluye el destino al que Lenis aún se dirige)
+  const sc = scenes[cur], l = sc.lenis;
+  const overflow = sc.inner.scrollHeight - sc.inner.clientHeight > 2;
+  const more = overflow && (canScroll(sc.inner, e.deltaY) || (l ? (e.deltaY > 0 ? l.targetScroll < l.limit - 2 : l.targetScroll > 2) : false));
+  if (more) { acc = 0; return; }
   if (busy || (tail && gap < 220)) { acc = 0; return; }
   tail = false;
   acc += e.deltaY;
@@ -458,7 +487,7 @@ const P = window.PROJECTS || [];
 {
   const start = fromHash();
   if (start > 0) { scenes[0].el.hidden = true; scenes[0].el.classList.remove('active'); scenes[start].el.hidden = false; scenes[start].el.classList.add('active'); cur = start; }
-  updateChrome(); scenes[cur].lenis?.start(); scenes[cur].enter();
+  updateChrome(); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
   if (cur === 0 && !REDUCED) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, 80, .35);
 }
 })();
