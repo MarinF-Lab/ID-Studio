@@ -14,7 +14,7 @@ window.TEAM = [
   {name: 'Dionicio Toyo', role: 'Socio fundador · Comercial', bio: 'Conoce a cada cliente, entiende su negocio y se asegura de que cada proyecto resuelva lo que necesita.', initials: 'DT', color: '#7FA8F0', photo: null},
 ];
 // Tarjeta final del equipo (se muestra mientras sea distinta de null)
-window.JOIN = {title: 'Estamos creciendo', text: '¿Diseñas o programas y eres del Maule? Escríbenos: queremos sumar más personas al equipo.'};
+window.JOIN = {title: 'Estamos creciendo', text: '¿Diseñas o programas y eres del Maule? Escríbenos: queremos sumar más personas al equipo.', note: 'Atención remota a todo Chile · Lun–Vie 9:00–18:00'};
 
 // Planes (escena Planes). price: texto libre ("desde $X", "$X/mes").
 // payUrl: link de pago de Mercado Pago; mientras sea null, el botón abre "Cotizar".

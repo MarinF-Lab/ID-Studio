@@ -82,7 +82,7 @@ function fitScene(sc) {
   const f = sc.inner.firstElementChild, n = sc.inner;
   f.style.zoom = ''; f.style.paddingBottom = '';
   if (innerWidth <= 960) return;
-  const top = n.getBoundingClientRect().top, room = n.clientHeight - 44;  // 44 px libres abajo (contador de escena)
+  const top = n.getBoundingClientRect().top, room = n.clientHeight - 80;  // franja libre abajo para el contador de escena
   const bottom = () => Math.max(...[...f.children].map(c => c.getBoundingClientRect().bottom)) - top;
   let z = 1;
   for (let i = 0; i < 5; i++) {
@@ -129,6 +129,7 @@ function go(to) {
   cur = to; updateChrome();
   try { history.replaceState(null, '', '#' + next.hash); } catch {}
   next.enter();
+  window.setBackdrop(next.hash === 'portafolio' ? window.pfState?.() : {});
   // accesibilidad: el foco acompaña a la escena (lectores de pantalla leen su nombre)
   if (!next.el.contains(document.activeElement)) next.el.focus({preventScroll: true});
   setTimeout(() => { from.el.hidden = true; from.el.querySelectorAll('.t').forEach(e => e.getAnimations().forEach(a => a.cancel())); }, REDUCED ? 260 : 820);
@@ -137,6 +138,17 @@ function go(to) {
   setTimeout(() => { if (scenes[cur] === next) next.lenis?.resize(); }, REDUCED ? 320 : 1500);
 }
 window.goScene = go;
+// Fondo de marca: el globo del logo cambia de lugar y giro con cada escena
+const BD = {inicio: [64, 50, 1, 0], portafolio: [50, 52, .95, 20], servicios: [78, 58, .95, -24], planes: [50, 104, 1.35, 38], nosotros: [16, 62, 1.05, 62], contacto: [84, 46, 1.1, 96]};
+const bd = $('backdrop'); let bdSpin = 0;
+window.setBackdrop = (opts = {}) => {
+  const [x, y, sc, r] = BD[scenes[cur].hash] || BD.inicio;
+  bd.style.setProperty('--bx', x + '%'); bd.style.setProperty('--by', y + '%'); bd.style.setProperty('--bs', sc);
+  if (opts.spin !== undefined) bdSpin = opts.spin;
+  bd.style.setProperty('--br', (r + (scenes[cur].hash === 'portafolio' ? bdSpin : 0)) + 'deg');
+  bd.style.setProperty('--bc', scenes[cur].hash === 'portafolio' && opts.color ? `color-mix(in srgb, ${opts.color} 45%, var(--globe))` : 'var(--globe)');
+};
+if (FINE && !REDUCED) addEventListener('pointermove', e => { bd.style.setProperty('--px', ((e.clientX / innerWidth - .5) * -26).toFixed(1) + 'px'); bd.style.setProperty('--py', ((e.clientY / innerHeight - .5) * -18).toFixed(1) + 'px'); }, {passive: true});
 scenes.forEach(s => { s.el.tabIndex = -1; });
 // Menú móvil
 const menuBtn = $('menuBtn'), menuSheet = $('menuSheet');
@@ -285,7 +297,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
 
 /* ═══ 2 · Servicios: selector que recompone la escena ═══ */
 {
-  fitScale($('compoBox'), 580, 470);
+  fitScale($('compoBox'), 580, 470, 1.22);
   const bars = $('bars'); for (let i = 0; i < 30; i++) { const h = i === 17 ? 62 : 82 + Math.round(Math.abs(Math.sin(i * 1.7)) * 18); bars.insertAdjacentHTML('beforeend', `<i class="${i === 17 ? 'w' : ''}" style="height:${h}%"></i>`); }
   const tabs = [...document.querySelectorAll('.tab')], sets = Object.fromEntries([...document.querySelectorAll('.set')].map(s => [s.dataset.set, s]));
   const COL = {sw: 'var(--signal)', wb: 'var(--violet)', mt: 'var(--online)'};
@@ -343,8 +355,8 @@ const P = window.PROJECTS || [];
   const pos = new Spring(0, 70, 15), hx = new Spring(0, 80, 14), hy = new Spring(0, 80, 14);
   let cw = 420, R = 540, active = -1, dragging = false, lastX = 0, lastT = 0, vel = 0, moved = 0, lastUse = performance.now(), hovered = false;
   const ptr = {x: 0, y: 0};
-  let cardK = 1;  // tarjetas más pequeñas si el carrusel es bajo (laptops)
-  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 330, .7, 1); arc.style.setProperty('--cw', cw + 'px'); }
+  let cardK = 1, boost = .3;  // tarjetas más pequeñas si el carrusel es bajo (laptops); boost: cuánto crece la del frente
+  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 372, .6, 1.08); boost = w < 720 ? .06 : .3; arc.style.setProperty('--cw', cw + 'px'); }
   new ResizeObserver(size).observe(arc); size();
   const ST = {live: ['st-live', 'En producción'], beta: ['st-beta', 'Beta'], dev: ['st-dev', 'En desarrollo']};
   let swapT;
@@ -361,6 +373,8 @@ const P = window.PROJECTS || [];
       else { const s = document.createElement('span'); s.className = 'btn btn-ghost'; s.textContent = 'Próximamente'; L.append(s); }
       if (p.repo) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = p.repo; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Código'; L.append(a); }
       $('pGlow').style.setProperty('--pc', p.color);
+      arc.style.setProperty('--pc', p.color);
+      if (scenes[cur].hash === 'portafolio') window.setBackdrop({color: p.color, spin: i * 14});
       $('pSwap').classList.remove('out');
     };
     clearTimeout(swapT);
@@ -368,6 +382,7 @@ const P = window.PROJECTS || [];
     $('pSwap').classList.add('out'); swapT = setTimeout(apply, 200);
   }
   const N = () => list.length;
+  window.pfState = () => { const p = list[wrapIdx(pos.x)]?.p; return p ? {color: p.color, spin: wrapIdx(pos.x) * 14} : {}; };
   const wrapIdx = v => ((Math.round(v) % N()) + N()) % N();
   const step = d => { pos.t = Math.round(pos.t) + d; lastUse = performance.now(); };
   function layout() {
@@ -377,9 +392,12 @@ const P = window.PROJECTS || [];
       const a = Math.abs(d);
       if (a > 3.4) { el.style.visibility = 'hidden'; return; }
       el.style.visibility = 'visible';
-      const ang = d * .42, x = Math.sin(ang) * R, z = -(1 - Math.cos(ang)) * R * 1.25;
+      // la tarjeta del frente crece; las demás se achican y se acercan para rellenar
+      const sgn = Math.sign(d), near = Math.min(a, 1), far = Math.max(0, a - 1);
+      const x = sgn * (near * R * .66 + far * R * .36), z = -(near * 170 + far * 120);
+      const sc = (1 + boost * Math.max(0, 1 - a)) * (1 - Math.min(a, 3) * .07) * cardK;
       const front = a < .5, tx = front ? hx.x : 0, ty = front ? hy.x : 0;
-      el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * 10).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(clamp(-d * 26, -62, 62) + tx).toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg) scale(${((1 - Math.min(a, 3) * .06) * cardK).toFixed(3)})`;
+      el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * 14).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(clamp(-d * 24, -56, 56) + tx).toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
       el.style.opacity = clamp(1 - Math.max(0, a - 1.8) * .75, 0, 1).toFixed(3);
       el.style.filter = `brightness(${(1 - Math.min(a, 2.5) * .2).toFixed(3)})`;
       el.style.zIndex = String(100 - Math.round(a * 10));
@@ -514,8 +532,9 @@ function swapIn(el, dir) {
       ${p.featured ? '<span class="badge">Más elegido</span>' : ''}
       <div class="plan-top"><h3>${escH(p.name)}</h3>${p.provisional ? '<span class="ex">Ejemplo</span>' : ''}</div>
       <div class="price">${priceHTML(p.price)}${p.period ? `<span>${escH(p.period)}</span>` : ''}</div>
-      <p>${escH(p.desc)}</p>
-      <ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul>
+      <div class="incl"><p>${escH(p.desc)}</p>
+      <ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul></div>
+      <button class="incl-btn" type="button" aria-expanded="false">Ver qué incluye</button>
       ${cta}
     </article>`;
   }
@@ -542,6 +561,8 @@ function swapIn(el, dir) {
   }
   segmented($('planSeg'), k => render(k, k === 'productos' ? 1 : -1));
   box.addEventListener('click', e => {
+    const ib = e.target.closest('.incl-btn');
+    if (ib) { const pl = ib.closest('.plan'), open = !pl.classList.contains('open'); box.querySelectorAll('.plan.open').forEach(x => { x.classList.remove('open'); x.querySelector('.incl-btn').setAttribute('aria-expanded', 'false'); }); pl.classList.toggle('open', open); ib.setAttribute('aria-expanded', String(open)); ib.textContent = open ? 'Ocultar' : 'Ver qué incluye'; return; }
     const b = e.target.closest('[data-plan]'); if (!b) return;
     const p = PL[curK][+b.dataset.plan];
     window.presetWizard?.(p.tipo || 'Otro / aún no sé', p.name);
@@ -559,7 +580,7 @@ function swapIn(el, dir) {
       <p>${escH(m.bio)}</p>
     </article>`).join('');
   const JOIN = window.JOIN;
-  if (JOIN) $('team').insertAdjacentHTML('beforeend', `<article class="member join"><div class="avatar" aria-hidden="true">+</div><div><h3>${escH(JOIN.title)}</h3><p>${escH(JOIN.text)}</p></div><button class="btn btn-ghost" type="button" data-go="contacto">Escríbenos <span class="arr">→</span></button></article>`);
+  if (JOIN) $('team').insertAdjacentHTML('beforeend', `<article class="member join"><div class="avatar" aria-hidden="true">+</div><div><h3>${escH(JOIN.title)}</h3><p>${escH(JOIN.text)}</p>${JOIN.note ? `<small class="join-note">${escH(JOIN.note)}</small>` : ''}</div><button class="btn btn-ghost" type="button" data-go="contacto">Escríbenos <span class="arr">→</span></button></article>`);
   $('team').style.setProperty('--n', Math.max(1, Math.min(TEAM.length, 4)));
   const P = window.PROJECTS || [];
   const STATS = [[P.length, 'proyectos en el portafolio'], [P.filter(x => x.status === 'live').length, 'sistemas en producción'], [2, 'socios fundadores']];
@@ -569,11 +590,11 @@ function swapIn(el, dir) {
     $('quotes').innerHTML = QUOTES.map(q => `<figure class="quote-card"><blockquote>“${escH(q.quote)}”</blockquote><figcaption><b>${escH(q.name)}</b> · ${escH(q.company)}</figcaption></figure>`).join('');
     $('quotes').hidden = false;
   }
-  const panels = {equipo: $('panelEquipo'), proceso: $('panelProceso')};
+  const panels = {equipo: $('panelEquipo'), proposito: $('panelProposito'), proceso: $('panelProceso')}, ORDER = Object.keys(panels);
   let curK = 'equipo';
   function show(k) {
     if (k === curK) return;
-    const dir = k === 'proceso' ? 1 : -1, from = panels[curK], to = panels[k]; curK = k;
+    const dir = ORDER.indexOf(k) > ORDER.indexOf(curK) ? 1 : -1, from = panels[curK], to = panels[k]; curK = k;
     // ambos paneles ocupan el mismo lugar: el que sale se desvanece mientras entra el otro
     from.inert = true; to.inert = false; to.classList.remove('off');
     [...from.children].forEach(c => c.getAnimations().forEach(a => a.cancel()));
@@ -709,7 +730,7 @@ function swapIn(el, dir) {
 {
   const start = fromHash();
   if (start > 0) { scenes[0].el.hidden = true; scenes[0].el.classList.remove('active'); scenes[start].el.hidden = false; scenes[start].el.classList.add('active'); cur = start; }
-  fitScene(scenes[cur]); updateChrome(); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
+  fitScene(scenes[cur]); updateChrome(); window.setBackdrop(scenes[cur].hash === 'portafolio' ? window.pfState?.() : {}); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); }, 150); });
   if (cur === 0 && !REDUCED) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, 80, .35);
   if (cur !== 0) revealWords(scenes[cur].el, 160);  // en el inicio el titular ya entra con su capa (no retrasa el LCP)
