@@ -33,6 +33,18 @@ function leaveLayers(els, dir, dist = 1) {
 function enterLayers(els, dir, base = 260, dist = 1) {
   els.forEach(el => {
     const z = parseFloat(el.dataset.z || .5);
+    // composición por capas: cada capa entra sola, de atrás hacia adelante (sin bloques semitransparentes encimados)
+    if (el.dataset.enter === 'layers') {
+      el.getAnimations().forEach(a => a.cancel());
+      if (REDUCED) { el.animate([{opacity: 0}, {opacity: 1}], {duration: 220, delay: 120, fill: 'backwards'}); return; }
+      [...el.querySelectorAll('.layer')].sort((a, b) => parseFloat(a.dataset.depth) - parseFloat(b.dataset.depth)).forEach((L, i) => {
+        L.getAnimations().forEach(a => a.cancel());
+        const d = parseFloat(L.dataset.depth) || .5;
+        L.animate([{opacity: 0, translate: `0 ${dir * (36 + 40 * d) * dist}px`, scale: .94}, {opacity: 1, offset: .3}, {opacity: 1, translate: '0 0', scale: 1}],
+          {duration: 1000, delay: base + 120 + i * 95, easing: EASE_OUT, fill: 'backwards'});
+      });
+      return;
+    }
     el.getAnimations().forEach(a => a.cancel());
     el.animate([{transform: `translate3d(0,${dir * (70 + 230 * z) * dist}px,0)`, opacity: 0}, {transform: 'translate3d(0,0,0)', opacity: 1}],
       {duration: REDUCED ? 220 : 980, delay: REDUCED ? 120 : base + z * 120, easing: REDUCED ? 'linear' : EASE_OUT, fill: 'backwards'});
@@ -251,7 +263,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
       out.innerHTML = lines.join('\n');
       if (ci >= s.length) { li++; ci = 0; introTimer = setTimeout(tickType, 260); } else introTimer = setTimeout(tickType, 34);
     };
-    introTimer = setTimeout(tickType, 700);
+    introTimer = setTimeout(tickType, document.documentElement.classList.contains('is-boot') ? 1500 : 450);
   }
   const CMDS = {
     ayuda: () => { print('<span class="dim">comandos:</span> portafolio · servicios · planes · nosotros · proceso · contacto · proyectos · tema · limpiar'); },
@@ -766,7 +778,22 @@ function swapIn(el, dir) {
   if (start > 0) { scenes[0].el.hidden = true; scenes[0].el.classList.remove('active'); scenes[start].el.hidden = false; scenes[start].el.classList.add('active'); cur = start; }
   fitScene(scenes[cur]); updateChrome(); window.setBackdrop(scenes[cur].hash === 'portafolio' ? window.pfState?.() : {}); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); }, 150); });
-  if (cur === 0 && !REDUCED) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, 80, .35);
+  // Arranque de la app instalada: la pantalla de carga se transforma en la página
+  const boot = $('boot'), booting = document.documentElement.classList.contains('is-boot');
+  const heroIn = (delay) => { if (cur === 0) enterLayers([...scenes[0].el.querySelectorAll('.t')], 1, delay, .35); };
+  if (booting && boot) {
+    const bgTo = getComputedStyle(document.body).backgroundColor, m = boot.querySelector('.mark'), target = document.querySelector('.brand .mark');
+    const done = () => document.documentElement.classList.remove('is-boot');
+    if (REDUCED || !target) { boot.animate([{opacity: 1}, {opacity: 0}], {duration: 260, delay: 150, fill: 'forwards'}).finished.then(done); heroIn(200); }
+    else {
+      const a = m.getBoundingClientRect(), b2 = target.getBoundingClientRect();
+      const dx = (b2.left + b2.width / 2) - (a.left + a.width / 2), dy = (b2.top + b2.height / 2) - (a.top + a.height / 2), k = b2.width / a.width;
+      m.animate([{transform: 'none'}, {transform: 'scale(1.06)', offset: .25}, {transform: `translate(${dx}px,${dy}px) scale(${k})`}], {duration: 900, delay: 180, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards'});
+      m.animate([{opacity: 1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: 900, delay: 180, fill: 'forwards'});
+      boot.animate([{backgroundColor: '#121F30'}, {backgroundColor: bgTo, offset: .55}, {backgroundColor: bgTo, opacity: 1, offset: .7}, {backgroundColor: bgTo, opacity: 0}], {duration: 1000, delay: 180, easing: 'ease-in-out', fill: 'forwards'}).finished.then(done);
+      heroIn(620);
+    }
+  } else if (!REDUCED) heroIn(80);
   if (cur !== 0) revealWords(scenes[cur].el, 160);  // en el inicio el titular ya entra con su capa (no retrasa el LCP)
 }
 })();
