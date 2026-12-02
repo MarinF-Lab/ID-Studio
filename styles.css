@@ -158,7 +158,7 @@ em.hl{font-style:normal;color:var(--signal)}
 .stage{position:absolute;left:50%;top:50%;width:600px;height:560px;transform-style:preserve-3d;transform:translate(-50%,-50%) scale(var(--s,1))}
 .layer{position:absolute;will-change:transform}
 .l-app{left:196px;top:48px;width:400px;--d:.45}
-.l-app2{left:0;top:0;width:330px;--d:.25;opacity:.92}
+.l-app2{left:0;top:0;width:330px;--d:.25}
 .app.app-sm{height:200px}
 .app-sm .spark{height:52px}
 .chip.beta i{background:var(--amber);box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 22%,transparent)}
