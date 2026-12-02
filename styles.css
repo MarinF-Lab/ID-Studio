@@ -594,3 +594,9 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
   .track-wrap{margin-top:22px;padding-inline:22px}
 }
 .pcard::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;border-radius:14px;background:var(--bg);opacity:var(--dim,0);pointer-events:none}
+.backdrop.off .bd-globe{opacity:0}
+/* pantallas táctiles: sin reflejo ni halo difuminado en el portafolio (más fluido) */
+@media (hover:none),(pointer:coarse){
+  .pcard.front .card{-webkit-box-reflect:none}
+  .pcard .glowc{display:none}
+}

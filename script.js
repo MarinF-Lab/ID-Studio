@@ -98,7 +98,7 @@ function fitScene(sc) {
 }
 window.fitScene = () => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); };
 // Scroll suave dentro de cada escena (solo si el contenido es más alto que la pantalla)
-if (window.Lenis && !REDUCED) {
+if (window.Lenis && !REDUCED && FINE) {  // en pantallas táctiles se usa el desplazamiento nativo
   scenes.forEach(s => {
     s.lenis = new Lenis({wrapper: s.inner, content: s.inner.firstElementChild, eventsTarget: s.inner, lerp: .09, smoothWheel: true, syncTouch: false, autoRaf: false});
     s.lenis.stop();
@@ -139,14 +139,13 @@ function go(to) {
 }
 window.goScene = go;
 // Fondo de marca: el globo del logo cambia de lugar y giro con cada escena
-const BD = {inicio: [64, 50, 1, 0], portafolio: [50, 52, .95, 20], servicios: [78, 58, .95, -24], planes: [50, 104, 1.35, 38], nosotros: [16, 62, 1.05, 62], contacto: [84, 46, 1.1, 96]};
-const bd = $('backdrop'); let bdSpin = 0;
+const BD = {inicio: [64, 50, 1, 0], portafolio: [50, 52, .95, 0], servicios: [78, 58, .95, 0], planes: [50, 104, 1.35, 0], nosotros: [16, 62, 1.05, 0], contacto: [84, 46, 1.1, 0]};
+const bd = $('backdrop');
 window.setBackdrop = (opts = {}) => {
   const [x, y, sc, r] = BD[scenes[cur].hash] || BD.inicio;
   bd.style.setProperty('--bx', x + 'vw'); bd.style.setProperty('--by', y + 'vh'); bd.style.setProperty('--bs', sc);
-  if (opts.spin !== undefined) bdSpin = opts.spin;
-  bd.style.setProperty('--br', (r + (scenes[cur].hash === 'portafolio' ? bdSpin : 0)) + 'deg');
-  bd.style.setProperty('--bc', scenes[cur].hash === 'portafolio' && opts.color ? `color-mix(in srgb, ${opts.color} 45%, var(--globe))` : 'var(--globe)');
+  bd.style.setProperty('--br', r + 'deg');
+  bd.classList.toggle('off', scenes[cur].hash === 'portafolio');  // en el portafolio el fondo queda limpio
 };
 if (FINE && !REDUCED) { let pe = null, praf = 0;
   addEventListener('pointermove', e => { pe = e; if (!praf) praf = requestAnimationFrame(() => { praf = 0; bd.style.setProperty('--px', ((pe.clientX / innerWidth - .5) * -26).toFixed(1) + 'px'); bd.style.setProperty('--py', ((pe.clientY / innerHeight - .5) * -18).toFixed(1) + 'px'); }); }, {passive: true}); }
@@ -354,8 +353,8 @@ const P = window.PROJECTS || [];
     return `<div class="glowc"></div><div class="card"><div class="winbar"><i></i><i></i><i></i><span>${p.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.app</span></div><div class="app" style="--c:${p.color}"><div class="app-side"><div class="logo"></div><span class="on"></span><span></span><span></span><span></span></div><div class="app-main"><div class="app-title">${p.name}</div><div class="app-sub">${p.cat} · panel principal</div><div class="kpis"><div><small>Hoy</small><b>${n(0)}<em>▲4%</em></b></div><div><small>Semana</small><b>${n(1)}</b></div><div><small>Total</small><b>${n(2)}</b></div></div>${spark(i, p.color)}</div></div></div>`; };
   const all = P.map((p, i) => { const el = document.createElement('div'); el.className = 'pcard'; el.style.setProperty('--pc', p.color); el.innerHTML = cardHTML(p, i); el.p = p; return el; });
   let list = all.slice();
-  const pos = new Spring(0, 70, 15), hx = new Spring(0, 80, 14), hy = new Spring(0, 80, 14);
-  let cw = 420, R = 540, active = -1, dragging = false, lastX = 0, lastT = 0, vel = 0, moved = 0, lastUse = performance.now(), hovered = false;
+  const pos = new Spring(0, 52, 13.5), hx = new Spring(0, 80, 14), hy = new Spring(0, 80, 14);
+  let startIdx = 0, cw = 420, R = 540, active = -1, dragging = false, lastX = 0, lastT = 0, vel = 0, moved = 0, lastUse = performance.now(), hovered = false;
   const ptr = {x: 0, y: 0};
   let cardK = 1, boost = .3, lastKey = '';  // tarjetas más pequeñas si el carrusel es bajo (laptops); boost: cuánto crece la del frente
   function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 372, .6, 1.08); boost = w < 720 ? .06 : .3; lastKey = ''; arc.style.setProperty('--cw', cw + 'px'); }
@@ -376,7 +375,6 @@ const P = window.PROJECTS || [];
       if (p.repo) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = p.repo; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Código'; L.append(a); }
       $('pGlow').style.setProperty('--pc', p.color);
       arc.style.setProperty('--pc', p.color);
-      if (scenes[cur].hash === 'portafolio') window.setBackdrop({color: p.color, spin: i * 14});
       $('pSwap').classList.remove('out');
     };
     clearTimeout(swapT);
@@ -430,15 +428,17 @@ const P = window.PROJECTS || [];
     pos.t -= dx / (cw * .85); pos.x = pos.t; pos.v = 0;
     vel = -dx / (cw * .85) / Math.max(.001, (now - lastT) / 1000); lastX = e.clientX; lastT = now;
   });
-  arc.addEventListener('pointerdown', e => { if (e.button) return; dragging = true; lastX = e.clientX; lastT = performance.now(); moved = 0; vel = 0; arc.setPointerCapture(e.pointerId); lastUse = performance.now(); });
+  arc.addEventListener('pointerdown', e => { if (e.button) return; dragging = true; startIdx = Math.round(pos.t); lastX = e.clientX; lastT = performance.now(); moved = 0; vel = 0; arc.setPointerCapture(e.pointerId); lastUse = performance.now(); });
   const end = e => {
     if (!dragging) return; dragging = false; lastUse = performance.now();
     if (moved < 6) {
       const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pcard');
-      if (c) { const j = list.indexOf(c), n = N(); let d = j - wrapIdx(pos.t); if (d > n / 2) d -= n; if (d < -n / 2) d += n; if (d) step(d); }
+      if (c) { const j = list.indexOf(c), n = N(); let d = j - wrapIdx(pos.t); if (d > n / 2) d -= n; if (d < -n / 2) d += n; if (d) step(Math.sign(d)); }  // tocar una tarjeta lateral avanza de a una
       return;
     }
-    pos.t = Math.round(pos.t + clamp(vel * .18, -3, 3)); pos.v = vel * .5;
+    // un deslizamiento avanza o retrocede exactamente una tarjeta (sin saltarse ninguna)
+    const dirn = Math.abs(pos.t - startIdx) > .15 ? Math.sign(pos.t - startIdx) : Math.abs(vel) > .8 ? Math.sign(vel) : 0;
+    pos.t = startIdx + dirn; pos.v = clamp(vel * .3, -3, 3); lastUse = performance.now();
   };
   arc.addEventListener('pointerup', end); arc.addEventListener('pointercancel', end);
   const loop = makeLoop(dt => {
@@ -462,7 +462,7 @@ const P = window.PROJECTS || [];
     {t: 'Operar', d: 'Publicamos, monitoreamos y mejoramos. Tu sistema sigue en línea.', items: [['↗', 'Publicación', 'En tu dominio y en la nube'], ['●', 'Monitoreo', 'Detectamos fallas antes que tú'], ['+', 'Mejoras continuas', 'El sistema crece con tu negocio']]}
   ];
   const track = $('track'), handle = $('handle'), fill = $('fill'), deliv = $('deliv');
-  const v = new Spring(0, 90, 17); let shown = -1, drag = false;
+  const v = new Spring(0, 38, 12.4); let shown = -1, drag = false;
   const labels = [...$('labels').children];
   function render(idx) {
     const s = STEPS[idx];
@@ -471,7 +471,10 @@ const P = window.PROJECTS || [];
     labels.forEach((l, k) => l.setAttribute('aria-current', String(k === idx)));
     track.setAttribute('aria-valuenow', idx + 1); track.setAttribute('aria-valuetext', `Etapa ${idx + 1}: ${s.t}`);
     track.querySelectorAll('.stop').forEach((st, k) => st.classList.toggle('on', k <= idx));
-    if (!REDUCED) [...deliv.children].forEach((c, k) => c.animate([{transform: 'translate3d(40px,10px,0)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 700, delay: k * 70, easing: EASE_OUT, fill: 'backwards'}));
+    if (!REDUCED && shown !== -1) {
+      [...deliv.children].forEach((c, k) => c.animate([{transform: 'translate3d(28px,14px,0) scale(.98)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 1150, delay: 120 + k * 140, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards'}));
+      [...$('procText').children].forEach((c, k) => c.animate([{transform: 'translate3d(0,12px,0)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 900, delay: k * 90, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards'}));
+    }
   }
   function apply() {
     const x = clamp(v.x, 0, 3), pct = x / 3 * 100;
