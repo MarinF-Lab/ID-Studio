@@ -788,8 +788,8 @@ function swapIn(el, dir) {
     else {
       const a = m.getBoundingClientRect(), b2 = target.getBoundingClientRect();
       const dx = (b2.left + b2.width / 2) - (a.left + a.width / 2), dy = (b2.top + b2.height / 2) - (a.top + a.height / 2), k = b2.width / a.width;
-      m.animate([{transform: 'none'}, {transform: 'scale(1.06)', offset: .25}, {transform: `translate(${dx}px,${dy}px) scale(${k})`}], {duration: 900, delay: 180, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards'});
-      m.animate([{opacity: 1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: 900, delay: 180, fill: 'forwards'});
+      m.animate([{transform: 'none'}, {transform: `translate(${dx}px,${dy}px) scale(${k})`}], {duration: 850, delay: 260, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards'});
+      m.animate([{opacity: 1}, {opacity: 1, offset: .85}, {opacity: 0}], {duration: 850, delay: 260, fill: 'forwards'});
       boot.animate([{backgroundColor: '#121F30'}, {backgroundColor: bgTo, offset: .55}, {backgroundColor: bgTo, opacity: 1, offset: .7}, {backgroundColor: bgTo, opacity: 0}], {duration: 1000, delay: 180, easing: 'ease-in-out', fill: 'forwards'}).finished.then(done);
       heroIn(620);
     }
