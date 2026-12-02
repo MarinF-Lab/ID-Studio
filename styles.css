@@ -611,7 +611,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 html.is-boot .boot{display:grid;position:fixed;inset:0;z-index:300;place-items:center;background:#121F30;pointer-events:none;
   --m-outline:#D2E0EA;--m-lines:#485B69;--m-glow:#1E2E42;--m-body:#CAD8E2;--m-deck:#919FAB;--m-edge:#717E8B;--m-screen:#16263A;--m-bars:#9CB0BD;--m-chev:#F95A8A;--m-plum:#843B5B;--m-pad:#E2EAF0;--m-shadow:#000;
   animation:boot-safety .4s 3s forwards}
-html.is-boot .boot .mark{width:132px;height:132px}
+html.is-boot .boot .mark{width:min(53vw,240px);height:min(53vw,240px)}
 @keyframes boot-safety{to{opacity:0;visibility:hidden}}
 /* cursor vivo de la terminal del inicio */
 .term-out::after{content:"";display:inline-block;width:.55em;height:1.05em;margin-left:3px;vertical-align:-.18em;background:var(--signal);border-radius:1px;animation:ids-blink 1.05s steps(1) infinite}
