@@ -501,7 +501,11 @@ function swapIn(el, dir) {
 /* ═══ 4 · Planes ═══ */
 {
   const PL = window.PLANS || {servicios: [], productos: []};
-  const box = $('plans'); let curK = 'servicios';
+  const box = $('plans'), packBox = $('packs'), PACKS = window.PACKS || []; let curK = 'servicios';
+  // "desde $75.000" → rótulo pequeño "desde" + cifra grande
+  const priceHTML = pr => { const m = /^desde\s+/i.exec(pr || ''); return (m ? '<small>desde</small>' : '') + `<b>${escH(m ? pr.slice(m[0].length) : pr)}</b>`; };
+  packBox.innerHTML = PACKS.map((k, i) => `<article class="pack"><span class="badge">${escH(k.name)}</span><p>${escH(k.desc)}</p><div class="price">${priceHTML(k.price)}${k.save ? `<span>${escH(k.save)}</span>` : ''}</div><button class="btn btn-primary" type="button" data-pack="${i}">Cotizar pack <span class="arr">→</span></button></article>`).join('');
+  packBox.addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if (!b) return; const k = PACKS[+b.dataset.pack]; window.presetWizard?.(k.tipo || 'Otro / aún no sé', k.name); go('contacto'); });
   function card(p, i) {
     const cta = p.payUrl
       ? `<a class="btn btn-primary" href="${escH(p.payUrl)}" target="_blank" rel="noopener">Contratar <span class="arr">↗</span></a>`
@@ -509,7 +513,7 @@ function swapIn(el, dir) {
     return `<article class="plan${p.featured ? ' featured' : ''}">
       ${p.featured ? '<span class="badge">Más elegido</span>' : ''}
       <div class="plan-top"><h3>${escH(p.name)}</h3>${p.provisional ? '<span class="ex">Ejemplo</span>' : ''}</div>
-      <div class="price"><b>${escH(p.price)}</b>${p.period ? `<span>${escH(p.period)}</span>` : ''}</div>
+      <div class="price">${priceHTML(p.price)}${p.period ? `<span>${escH(p.period)}</span>` : ''}</div>
       <p>${escH(p.desc)}</p>
       <ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul>
       ${cta}
@@ -519,6 +523,7 @@ function swapIn(el, dir) {
     const list = PL[k] || []; curK = k;
     box.style.setProperty('--n', Math.max(1, list.length));
     box.innerHTML = list.map(card).join('');
+    packBox.hidden = k !== 'servicios' || !PACKS.length;
     if (dir) swapIn(box, dir);
     setTimeout(() => window.fitScene(), dir ? 800 : 0);
   }
