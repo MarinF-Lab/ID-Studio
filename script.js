@@ -732,6 +732,34 @@ function swapIn(el, dir) {
   sync();
 }
 
+/* ═══ Recargar desde el logo y aviso de versión nueva ═══ */
+{
+  // Recarga la página (trae lo último publicado) y vuelve al inicio
+  const reloadHome = () => {
+    const mark = document.querySelector('.brand .mark');
+    try { history.replaceState(null, '', location.pathname); } catch {}
+    if (!REDUCED && mark) mark.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-360deg)'}], {duration: 450, easing: EASE_IN});
+    setTimeout(() => location.reload(), REDUCED ? 0 : 380);
+  };
+  $('brandLink').addEventListener('click', e => { e.preventDefault(); reloadHome(); });
+  // Compara la versión de esta página con la publicada (version.json)
+  const mine = document.querySelector('meta[name="app-version"]')?.content;
+  let lastCheck = 0;
+  const check = async () => {
+    if (!mine || Date.now() - lastCheck < 30000) return; lastCheck = Date.now();
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
+      const {v} = await r.json();
+      if (v && v !== mine) $('updateBar').hidden = false;
+    } catch {}
+  };
+  $('updateBtn').addEventListener('click', reloadHome);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  addEventListener('pageshow', e => { if (e.persisted) check(); });
+  setInterval(check, 10 * 60 * 1000);
+  setTimeout(check, 4000);
+}
+
 /* ═══ Arranque ═══ */
 {
   const start = fromHash();

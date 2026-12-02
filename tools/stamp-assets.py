@@ -21,6 +21,15 @@ def main():
         if n == 0:
             sys.exit(f"No se encontró {rel} en index.html")
         print(f"{rel:24} v={digest}")
+    # Versión de la página (huella de todo lo anterior): la web la compara con
+    # version.json para avisar cuando hay una publicación más nueva.
+    body = re.sub(r'<meta name="app-version" content="[0-9a-f]*">', '', html)
+    ver = hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
+    html, n = re.subn(r'(<meta name="app-version" content=")[0-9a-f]*(">)', rf"\g<1>{ver}\g<2>", html)
+    if n == 0:
+        sys.exit('Falta <meta name="app-version" content=""> en index.html')
+    (ROOT / "version.json").write_text('{"v": "%s"}\n' % ver, encoding="utf-8")
+    print(f"{'versión de la página':24} {ver}")
     html_path.write_text(html, encoding="utf-8")
 
 if __name__ == "__main__":

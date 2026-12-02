@@ -600,3 +600,9 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
   .pcard.front .card{-webkit-box-reflect:none}
   .pcard .glowc{display:none}
 }
+/* Aviso de versión nueva */
+.update-bar{position:fixed;left:50%;top:calc(var(--nav) + env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font:500 14px var(--f-body);box-shadow:var(--shadow);--d:.9;white-space:nowrap;animation:upd-in .6s var(--ease)}
+.update-bar button{border:0;border-radius:999px;padding:8px 16px;background:var(--signal);color:var(--on-signal);font:600 14px var(--f-body);cursor:pointer}
+@keyframes upd-in{from{opacity:0;transform:translate(-50%,-10px)}}
+@media (max-width:420px){.update-bar{font-size:13px;gap:10px;padding-left:14px}}
+.brand{cursor:pointer}
