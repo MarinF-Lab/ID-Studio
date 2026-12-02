@@ -560,11 +560,18 @@ function swapIn(el, dir) {
   let curK = 'equipo';
   function show(k) {
     if (k === curK) return;
-    const dir = k === 'proceso' ? 1 : -1; curK = k;
-    Object.entries(panels).forEach(([key, el]) => { el.hidden = key !== k; });
-    swapIn(panels[k], dir);
+    const dir = k === 'proceso' ? 1 : -1, from = panels[curK], to = panels[k]; curK = k;
+    // ambos paneles ocupan el mismo lugar: el que sale se desvanece mientras entra el otro
+    from.inert = true; to.inert = false; to.classList.remove('off');
+    [...from.children].forEach(c => c.getAnimations().forEach(a => a.cancel()));
+    if (REDUCED) from.classList.add('off');
+    else {
+      const outs = [...from.children].map((c, i) => c.animate([{transform: 'none', opacity: 1}, {transform: `translate3d(${-dir * 36}px,0,0)`, opacity: 0}], {duration: 340, delay: i * 30, easing: EASE_IN, fill: 'forwards'}));
+      Promise.all(outs.map(a => a.finished.catch(() => {}))).then(() => { if (curK !== k) return; from.classList.add('off'); outs.forEach(a => a.cancel()); });
+      [...to.children].forEach((c, i) => c.animate([{transform: `translate3d(${dir * 46}px,10px,0)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 760, delay: 160 + i * 60, easing: EASE_OUT, fill: 'backwards'}));
+    }
     if (k === 'proceso' && scenes[cur] === byHash('nosotros')) window.procLoop?.start(); else window.procLoop?.stop();
-    setTimeout(() => window.fitScene(), 800);
+    if (k === 'equipo' && scenes[cur] === byHash('nosotros')) countStats();
   }
   const select = segmented($('aboutSeg'), show);
   window.showAbout = k => select(k);

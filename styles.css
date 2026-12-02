@@ -501,3 +501,8 @@ textarea{min-height:84px;resize:none}
   .pack p{font-size:14px}
   .plans-note{margin-top:10px;font-size:13px}
 }
+/* Nosotros: los dos paneles comparten espacio (el alto no cambia al alternar) */
+.about-panels{display:grid}
+.about-panel{grid-area:1 / 1;min-width:0}
+.about-panel.off{visibility:hidden;pointer-events:none}
+@media (max-width:960px){.about-panel.off{display:none}}
