@@ -143,12 +143,13 @@ const BD = {inicio: [64, 50, 1, 0], portafolio: [50, 52, .95, 20], servicios: [7
 const bd = $('backdrop'); let bdSpin = 0;
 window.setBackdrop = (opts = {}) => {
   const [x, y, sc, r] = BD[scenes[cur].hash] || BD.inicio;
-  bd.style.setProperty('--bx', x + '%'); bd.style.setProperty('--by', y + '%'); bd.style.setProperty('--bs', sc);
+  bd.style.setProperty('--bx', x + 'vw'); bd.style.setProperty('--by', y + 'vh'); bd.style.setProperty('--bs', sc);
   if (opts.spin !== undefined) bdSpin = opts.spin;
   bd.style.setProperty('--br', (r + (scenes[cur].hash === 'portafolio' ? bdSpin : 0)) + 'deg');
   bd.style.setProperty('--bc', scenes[cur].hash === 'portafolio' && opts.color ? `color-mix(in srgb, ${opts.color} 45%, var(--globe))` : 'var(--globe)');
 };
-if (FINE && !REDUCED) addEventListener('pointermove', e => { bd.style.setProperty('--px', ((e.clientX / innerWidth - .5) * -26).toFixed(1) + 'px'); bd.style.setProperty('--py', ((e.clientY / innerHeight - .5) * -18).toFixed(1) + 'px'); }, {passive: true});
+if (FINE && !REDUCED) { let pe = null, praf = 0;
+  addEventListener('pointermove', e => { pe = e; if (!praf) praf = requestAnimationFrame(() => { praf = 0; bd.style.setProperty('--px', ((pe.clientX / innerWidth - .5) * -26).toFixed(1) + 'px'); bd.style.setProperty('--py', ((pe.clientY / innerHeight - .5) * -18).toFixed(1) + 'px'); }); }, {passive: true}); }
 scenes.forEach(s => { s.el.tabIndex = -1; });
 // Menú móvil
 const menuBtn = $('menuBtn'), menuSheet = $('menuSheet');
@@ -335,7 +336,8 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   const compo = $('compo'), cx = new Spring(0, 70, 14), cy = new Spring(0, 70, 14); const ptr = {x: 0, y: 0};
   if (FINE) addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; }, {passive: true});
   let raf = 0;
-  const step = () => { cx.t = ptr.x * 5; cy.t = -ptr.y * 4; cx.step(1 / 60); cy.step(1 / 60); compo.style.transform = `translate(-50%,-50%) scale(var(--s,1)) perspective(1200px) rotateY(${cx.x}deg) rotateX(${cy.x}deg)`; raf = requestAnimationFrame(step); };
+  let lastC = '';
+  const step = () => { cx.t = ptr.x * 5; cy.t = -ptr.y * 4; cx.step(1 / 60); cy.step(1 / 60); const k = cx.x.toFixed(3) + '|' + cy.x.toFixed(3); if (k !== lastC) { lastC = k; compo.style.transform = `translate(-50%,-50%) scale(var(--s,1)) perspective(1200px) rotateY(${cx.x}deg) rotateX(${cy.x}deg)`; } raf = requestAnimationFrame(step); };
   byHash('servicios').enter = () => { if (FINE) { cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
   byHash('servicios').leave = () => cancelAnimationFrame(raf);
 }
@@ -355,8 +357,8 @@ const P = window.PROJECTS || [];
   const pos = new Spring(0, 70, 15), hx = new Spring(0, 80, 14), hy = new Spring(0, 80, 14);
   let cw = 420, R = 540, active = -1, dragging = false, lastX = 0, lastT = 0, vel = 0, moved = 0, lastUse = performance.now(), hovered = false;
   const ptr = {x: 0, y: 0};
-  let cardK = 1, boost = .3;  // tarjetas más pequeñas si el carrusel es bajo (laptops); boost: cuánto crece la del frente
-  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 372, .6, 1.08); boost = w < 720 ? .06 : .3; arc.style.setProperty('--cw', cw + 'px'); }
+  let cardK = 1, boost = .3, lastKey = '';  // tarjetas más pequeñas si el carrusel es bajo (laptops); boost: cuánto crece la del frente
+  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 372, .6, 1.08); boost = w < 720 ? .06 : .3; lastKey = ''; arc.style.setProperty('--cw', cw + 'px'); }
   new ResizeObserver(size).observe(arc); size();
   const ST = {live: ['st-live', 'En producción'], beta: ['st-beta', 'Beta'], dev: ['st-dev', 'En desarrollo']};
   let swapT;
@@ -399,7 +401,7 @@ const P = window.PROJECTS || [];
       const front = a < .5, tx = front ? hx.x : 0, ty = front ? hy.x : 0;
       el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * 14).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(clamp(-d * 24, -56, 56) + tx).toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
       el.style.opacity = clamp(1 - Math.max(0, a - 1.8) * .75, 0, 1).toFixed(3);
-      el.style.filter = `brightness(${(1 - Math.min(a, 2.5) * .2).toFixed(3)})`;
+      el.style.setProperty('--dim', (Math.min(a, 2.5) * .22).toFixed(3));  // capa de niebla (más barata que filter)
       el.style.zIndex = String(100 - Math.round(a * 10));
       el.classList.toggle('front', front);
     });
@@ -443,7 +445,8 @@ const P = window.PROJECTS || [];
     if (!REDUCED && !dragging && !hovered && N() > 1 && performance.now() - lastUse > 7000) step(1);
     if (!dragging) pos.step(dt);
     hx.t = hovered && FINE ? ptr.x * 7 : 0; hy.t = hovered && FINE ? -ptr.y * 5 : 0; hx.step(dt); hy.step(dt);
-    layout();
+    const key = pos.x.toFixed(4) + '|' + hx.x.toFixed(3) + '|' + hy.x.toFixed(3);
+    if (key !== lastKey) { lastKey = key; layout(); }  // en reposo no se redibuja
   });
   setFilter('all');
   byHash('portafolio').enter = () => { lastUse = performance.now(); size(); loop.start(); };
