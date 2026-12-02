@@ -226,7 +226,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const lines = [];
   const print = (html) => { lines.push(html); while (lines.length > 8) lines.shift(); out.innerHTML = lines.join('\n'); };
-  const INTRO = [['p', '$ id-studio deploy --all'], ['ok', '✓ carnets         online'], ['ok', '✓ asistencia      online'], ['warn', '◐ id-contable     beta'], ['dim', 'escribe "ayuda" para ver comandos']];
+  const INTRO = [['p', '$ id-studio status'], ['warn', '◐ id-contable   beta'], ['warn', '◐ sigedual      en desarrollo'], ['ok', '✓ 9 sistemas    online'], ['dim', 'escribe "ayuda" para ver comandos']];
   let introTimer = null, userTook = false;
   function playIntro() {
     if (REDUCED) { INTRO.forEach(([c, s]) => print(`<span class="${c}">${esc(s)}</span>`)); return; }
@@ -519,13 +519,26 @@ function swapIn(el, dir) {
       ${cta}
     </article>`;
   }
+  let token = 0, hServ = 0;
   function render(k, dir = 0) {
-    const list = PL[k] || []; curK = k;
-    box.style.setProperty('--n', Math.max(1, list.length));
-    box.innerHTML = list.map(card).join('');
-    packBox.hidden = k !== 'servicios' || !PACKS.length;
-    if (dir) swapIn(box, dir);
-    setTimeout(() => window.fitScene(), dir ? 800 : 0);
+    const list = PL[k] || []; curK = k; const my = ++token;
+    // en escritorio, Productos conserva el alto de Servicios para que la escena no se mueva
+    if (dir && innerWidth > 960 && !packBox.hidden) hServ = box.offsetHeight + packBox.offsetHeight + parseFloat(getComputedStyle(packBox).marginTop);
+    const draw = () => {
+      if (my !== token) return;
+      box.style.minHeight = k === 'servicios' || innerWidth <= 960 ? '' : hServ + 'px';
+      box.style.setProperty('--n', Math.max(1, list.length));
+      box.innerHTML = list.map(card).join('');
+      packBox.hidden = k !== 'servicios' || !PACKS.length;
+      if (dir) { swapIn(box, dir); if (!packBox.hidden) swapIn(packBox, dir); }
+    };
+    // primera vez: medir la escena; al cambiar de pestaña se mantiene el encaje (sin saltos)
+    if (!dir) { draw(); setTimeout(() => window.fitScene(), 0); return; }
+    if (REDUCED) return draw();
+    // las tarjetas actuales salen hacia un lado y luego entran las nuevas desde el otro
+    const outEls = [...box.children, ...(packBox.hidden ? [] : packBox.children)];
+    const outs = outEls.map((c, i) => c.animate([{transform: 'none', opacity: 1}, {transform: `translate3d(${-dir * 40}px,0,0)`, opacity: 0}], {duration: 260, delay: Math.min(i, 5) * 25, easing: EASE_IN, fill: 'forwards'}));
+    Promise.all(outs.map(a => a.finished.catch(() => {}))).then(draw);
   }
   segmented($('planSeg'), k => render(k, k === 'productos' ? 1 : -1));
   box.addEventListener('click', e => {
