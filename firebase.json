@@ -34,7 +34,7 @@
         ]
       },
       {
-        "source": "**/*.@(png|webp|ico|svg|webmanifest|xml|txt)",
+        "source": "**/*.@(png|webp|ico|svg|xml|txt)",
         "headers": [
           {
             "key": "Cache-Control",
@@ -66,6 +66,15 @@
           {
             "key": "Access-Control-Allow-Origin",
             "value": "*"
+          }
+        ]
+      },
+      {
+        "source": "**/*.webmanifest",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
           }
         ]
       }

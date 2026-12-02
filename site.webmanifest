@@ -3,25 +3,25 @@
   "short_name": "ID Studio",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icon-192.png?v=9064bd48",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-512.png?v=7f49f18a",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-maskable-192.png",
+      "src": "/icon-maskable-192.png?v=96c812f9",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icon-maskable-512.png",
+      "src": "/icon-maskable-512.png?v=f576c233",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
