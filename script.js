@@ -250,7 +250,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const lines = [];
   const print = (html) => { lines.push(html); while (lines.length > 8) lines.shift(); out.innerHTML = lines.join('\n'); };
-  const INTRO = [['p', '$ id-studio status'], ['warn', '◐ id-contable   beta'], ['warn', '◐ sigedual      en desarrollo'], ['ok', '✓ 9 sistemas    online'], ['dim', 'escribe "ayuda" para ver comandos']];
+  const INTRO = [['p', '$ id-studio status'], ['warn', '◐ id-contable   beta'], ['warn', '◐ sigedual      en desarrollo'], ['ok', `✓ ${(window.PROJECTS || []).filter(x => x.status === 'live').length} sistemas   online`], ['dim', 'escribe "ayuda" para ver comandos']];
   let introTimer = null, userTook = false;
   function playIntro() {
     if (REDUCED) { INTRO.forEach(([c, s]) => print(`<span class="${c}">${esc(s)}</span>`)); return; }
@@ -275,7 +275,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     precios: () => nav('planes'),
     nosotros: () => nav('nosotros'),
     equipo: () => nav('nosotros'),
-    proyectos: () => { print('<span class="ok">9 en producción · 2 beta · 1 en desarrollo</span>'); print('<span class="dim">escribe "portafolio" para verlos</span>'); },
+    proyectos: () => { { const PJ = window.PROJECTS || [], n = st => PJ.filter(x => x.status === st).length; print(`<span class="ok">${n('live')} en producción · ${n('beta')} beta · ${n('dev')} en desarrollo</span>`); } print('<span class="dim">escribe "portafolio" para verlos</span>'); },
     proceso: () => { window.showAbout?.('proceso'); nav('nosotros', 'cómo trabajamos'); },
     contacto: () => nav('contacto'),
     tema: () => { window.toggleTheme?.(); print(`<span class="ok">✓ modo ${document.documentElement.dataset.theme === 'light' ? 'claro' : 'oscuro'}</span>`); },
