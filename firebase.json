@@ -4,6 +4,9 @@
     "public": ".",
     "ignore": [
       "**/.*",
+      "**/.*/**",
+      "CLAUDE.md",
+      "plan.md",
       "**/node_modules/**",
       ".firebaserc",
       "DESIGN.md",
