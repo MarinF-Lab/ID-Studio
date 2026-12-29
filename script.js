@@ -634,7 +634,8 @@ function swapIn(el, dir) {
 /* ═══ 6 · Contacto: formulario por pasos → Firestore ═══ */
 {
   const steps = [...document.querySelectorAll('.wstep')];
-  const blank = () => ({tipo: '', plazo: '', plan: '', nombre: '', correo: '', mensaje: ''});
+  const PRIVACIDAD = '2026-12-29'; // fecha de privacidad.html que acepta quien escribe
+  const blank = () => ({tipo: '', plazo: '', plan: '', nombre: '', correo: '', mensaje: '', privacidad: ''});
   let data = blank(), s = 0, sending = false;
   const back = $('wBack'), next = $('wNext'), mail = () => $('mailTxt').textContent.trim();
   const WA = (window.SITE || {}).whatsapp;
@@ -699,6 +700,8 @@ function swapIn(el, dir) {
       data.nombre = $('fName').value.trim(); data.correo = $('fMail').value.trim(); data.mensaje = $('fMsg').value.trim();
       if (!data.nombre || !data.correo || !$('fMail').checkValidity()) { $('wErr').textContent = 'Escribe tu nombre y un correo válido para continuar.'; return; }
       if (data.mensaje.length > 2000) { $('wErr').textContent = 'El mensaje puede tener hasta 2000 caracteres.'; return; }
+      if (!$('fPriv').checked) { $('wErr').textContent = 'Marca la casilla para que podamos usar tus datos y responderte.'; return; }
+      data.privacidad = PRIVACIDAD;
       $('wErr').textContent = ''; return show(3);
     }
     if (s === 3) return send();
@@ -707,7 +710,7 @@ function swapIn(el, dir) {
   back.addEventListener('click', () => { if (s > 0 && s < 4) show(s - 1); });
   function reset() {
     data = blank(); markOpts('tipo', ''); markOpts('plazo', '');
-    ['fName', 'fMail', 'fMsg'].forEach(id => { $(id).value = ''; });
+    ['fName', 'fMail', 'fMsg'].forEach(id => { $(id).value = ''; }); $('fPriv').checked = false;
     steps.forEach((st, i) => { st.getAnimations().forEach(x => x.cancel()); st.hidden = i !== 0; });
     s = 0; chrome();
   }

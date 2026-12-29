@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Versiona los CSS/JS de index.html con una huella de su contenido (?v=hash).
 
-Ejecutar antes de cada deploy (lo hace también el workflow de GitHub Actions):
+Ejecutar antes de cada deploy:
     python3 tools/stamp-assets.py
 Así firebase.json puede cachear .css/.js por un año: si un archivo cambia,
 cambia su URL y el navegador descarga la versión nueva.

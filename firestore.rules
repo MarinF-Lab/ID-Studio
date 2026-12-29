@@ -5,6 +5,7 @@ service cloud.firestore {
 
     // Mensajes del formulario de contacto.
     // La web solo puede CREAR mensajes válidos; se leen desde la consola de Firebase.
+    // 'privacidad' es opcional para no rechazar a quien tenga abierta la web anterior.
     match /mensajes/{id} {
       allow create: if validMensaje(request.resource.data);
       allow read, update, delete: if false;
@@ -16,7 +17,7 @@ service cloud.firestore {
     }
 
     function validMensaje(d) {
-      return d.keys().hasOnly(['tipo', 'plazo', 'plan', 'nombre', 'correo', 'mensaje', 'creado', 'origen'])
+      return d.keys().hasOnly(['tipo', 'plazo', 'plan', 'nombre', 'correo', 'mensaje', 'creado', 'origen', 'privacidad'])
         && d.keys().hasAll(['tipo', 'nombre', 'correo', 'creado'])
         && d.tipo is string && d.tipo.size() > 0 && d.tipo.size() <= 80
         && d.get('plazo', '') is string && d.get('plazo', '').size() <= 60
@@ -26,6 +27,7 @@ service cloud.firestore {
         && d.correo.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         && d.get('mensaje', '') is string && d.get('mensaje', '').size() <= 2000
         && d.get('origen', '') is string && d.get('origen', '').size() <= 40
+        && d.get('privacidad', '') is string && d.get('privacidad', '').size() <= 10
         && d.creado == request.time;
     }
   }
