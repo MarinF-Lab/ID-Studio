@@ -81,11 +81,11 @@ function revealWords(root, base = 260) {
   });
 }
 // Números que cuentan hasta su valor
-function countUp(el, to, dur = 1400, delay = 0) {
+function countUp(el, to, dur = 1400, delay = 0, from = 0) {
   const fmt = n => Math.round(n).toLocaleString('es-CL');
   if (REDUCED) { el.textContent = fmt(to); return; }
-  el.textContent = fmt(0); const t0 = performance.now() + delay;
-  const step = now => { const k = clamp((now - t0) / dur, 0, 1); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+  el.textContent = fmt(from); const t0 = performance.now() + delay;
+  const step = now => { const k = clamp((now - t0) / dur, 0, 1); el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 // Escala una composición para que quepa en su caja, por ancho y por alto
@@ -226,7 +226,7 @@ addEventListener('touchstart', e => { const t = e.touches[0]; ty0 = t.clientY; t
 addEventListener('touchend', e => {
   if (ty0 === null) return; const t = e.changedTouches[0]; const dy = ty0 - t.clientY, dx = tx0 - t.clientX; ty0 = null;
   if (Math.abs(dy) < 70 || Math.abs(dx) > Math.abs(dy)) return;
-  if (e.target.closest('.track,.pj-track')) { if (Math.abs(dx) > 30) return; }
+  if (e.target.closest('.track,.pj-track,.compo-box,.deck')) { if (Math.abs(dx) > 30) return; }
   if (dy > 0 && atEdge.down) go(cur + 1); else if (dy < 0 && atEdge.up) go(cur - 1);
 }, {passive: true});
 // Teclado
@@ -408,11 +408,42 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   scene.leave = intoScreen => intoScreen ? dive(1) : loop.stop();
 }
 
-/* ═══ 2 · Servicios: selector que recompone la escena ═══ */
+/* ═══ 2 · Servicios: selector que recompone la escena y línea del boceto al producto ═══ */
 {
-  fitScale($('compoBox'), 580, 470, 1.22);
+  const box = $('compoBox'), wipe = $('wipe'), real = $('compo'), W = 560, REST = .36;
+  fitScale(box, 580, 470, 1.22);
   const bars = $('bars'); for (let i = 0; i < 30; i++) { const h = i === 17 ? 62 : 82 + Math.round(Math.abs(Math.sin(i * 1.7)) * 18); bars.insertAdjacentHTML('beforeend', `<i class="${i === 17 ? 'w' : ''}" style="height:${h}%"></i>`); }
-  const tabs = [...document.querySelectorAll('.tab')], sets = Object.fromEntries([...document.querySelectorAll('.set')].map(s => [s.dataset.set, s]));
+  // El boceto es la misma composición dibujada en líneas (.draft); la línea decide cuánto se ve de cada una
+  const draft = real.cloneNode(true); draft.classList.add('draft'); draft.querySelectorAll('[id]').forEach(el => el.removeAttribute('id')); draft.removeAttribute('id');
+  wipe.before(draft);
+  const layers = [real, draft].flatMap(f => [...f.querySelectorAll('.set > *')]);
+  const x = new Spring(REDUCED ? REST : 1, 26, 10), cx = new Spring(0, 70, 14), cy = new Spring(0, 70, 14);  // x: parte de boceto a la vista
+  let drag = null;
+  function apply() {
+    const X = clamp(x.x, 0, 1) * W, far = (x.x - REST) * 26;
+    real.style.clipPath = `inset(-90px -90px -90px ${X.toFixed(1)}px)`; draft.style.clipPath = `inset(-90px ${(W - X).toFixed(1)}px -90px -90px)`;
+    wipe.style.transform = `translateX(${X.toFixed(1)}px)`;
+    layers.forEach(el => { const z = +el.dataset.z; el.style.translate = `${((cx.x + far) * z).toFixed(1)}px ${(cy.x * z).toFixed(1)}px`; });
+  }
+  const still = s => Math.abs(s.v) < .004 && Math.abs(s.t - s.x) < .002;
+  const loop = makeLoop(dt => { [x, cx, cy].forEach(s => s.step(dt)); apply(); if (!drag && [x, cx, cy].every(still)) loop.stop(); });
+  function move(to, fast) {
+    x.t = clamp(to, 0, 1); x.k = fast ? 420 : 26; x.c = fast ? 40 : 10;
+    const n = Math.round(x.t * 100); wipe.setAttribute('aria-valuenow', n); wipe.setAttribute('aria-valuetext', `${n} % boceto, ${100 - n} % producto terminado`);
+    if (REDUCED) { x.x = x.t; apply(); } else loop.start();
+  }
+  const at = e => { const r = real.parentElement.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+  box.addEventListener('pointerdown', e => { if (!e.button) drag = {x: e.clientX, from: x.t, w: real.parentElement.getBoundingClientRect().width, on: false}; });
+  box.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.on && Math.abs(e.clientX - drag.x) > 6) { drag.on = true; box.setPointerCapture(e.pointerId); }
+    if (drag.on) move(drag.from + (e.clientX - drag.x) / drag.w, true);
+  });
+  box.addEventListener('pointerup', e => { if (drag && !drag.on) move(at(e)); drag = null; });
+  box.addEventListener('pointercancel', () => { drag = null; });
+  addEventListener('pointerup', () => { drag = null; });
+  wipe.addEventListener('keydown', e => { const d = {ArrowRight: .1, ArrowUp: .1, ArrowLeft: -.1, ArrowDown: -.1}[e.key]; if (d) { e.preventDefault(); move(x.t + d, true); } });
+  const tabs = [...document.querySelectorAll('.tab')], sets = k => [real, draft].map(f => f.querySelector(`[data-set=${k}]`));
   const COL = {sw: 'var(--signal)', wb: 'var(--violet)', mt: 'var(--online)'};
   let curK = 'sw', switching = false;
   function select(k, focus) {
@@ -421,13 +452,14 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     tabs.forEach(t => { const on = t.dataset.k === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
     if (focus) tabs[idx].focus();
     $('svcGlow').style.setProperty('--svc', COL[k]);
-    const a = sets[curK], b = sets[k]; switching = true;
-    const outEls = [...a.children];
+    const a = sets(curK), b = sets(k); switching = true;
+    const outEls = a.flatMap(s => [...s.children]);
     outEls.forEach(el => { const z = +el.dataset.z; el.getAnimations().forEach(x => x.cancel()); el.animate([{transform: 'none', opacity: 1}, {transform: `translate3d(${-dir * (40 + 120 * z)}px,${-10 * z}px,0) rotate(${-dir * 4 * z}deg)`, opacity: 0}], {duration: REDUCED ? 150 : 380 + z * 120, easing: EASE_IN, fill: 'forwards'}); });
     setTimeout(() => {
-      a.hidden = true; outEls.forEach(el => el.getAnimations().forEach(x => x.cancel()));
-      b.hidden = false;
-      [...b.children].forEach(el => { const z = +el.dataset.z; el.animate([{transform: `translate3d(${dir * (60 + 160 * z)}px,${14 * z}px,0) rotate(${dir * 5 * z}deg)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: REDUCED ? 180 : 900, delay: REDUCED ? 0 : z * 110, easing: EASE_OUT, fill: 'backwards'}); });
+      a.forEach(s => { s.hidden = true; }); outEls.forEach(el => el.getAnimations().forEach(x => x.cancel()));
+      b.forEach(s => { s.hidden = false; });
+      if (!REDUCED) { x.x = 1; x.v = 0; } move(REST);  // cada servicio empieza en boceto y llega a producción
+      b.flatMap(s => [...s.children]).forEach(el => { const z = +el.dataset.z; el.animate([{transform: `translate3d(${dir * (60 + 160 * z)}px,${14 * z}px,0) rotate(${dir * 5 * z}deg)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: REDUCED ? 180 : 900, delay: REDUCED ? 0 : z * 110, easing: EASE_OUT, fill: 'backwards'}); });
       curK = k; switching = false;
       setTimeout(() => window.fitScene(), 650);  // la pestaña abierta cambia el alto
     }, REDUCED ? 150 : 420);
@@ -444,14 +476,11 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     });
     t.tabIndex = i === 0 ? 0 : -1;
   });
-  // Capas de la composición con parallax suave al cursor
-  const compo = $('compo'), cx = new Spring(0, 70, 14), cy = new Spring(0, 70, 14); const ptr = {x: 0, y: 0};
-  if (FINE) addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; }, {passive: true});
-  let raf = 0;
-  let lastC = '';
-  const step = () => { cx.t = ptr.x * 5; cy.t = -ptr.y * 4; cx.step(1 / 60); cy.step(1 / 60); const k = cx.x.toFixed(3) + '|' + cy.x.toFixed(3); if (k !== lastC) { lastC = k; compo.style.transform = `translate(-50%,-50%) scale(var(--s,1)) perspective(1200px) rotateY(${cx.x}deg) rotateX(${cy.x}deg)`; } raf = requestAnimationFrame(step); };
-  byHash('servicios').enter = () => { if (FINE) { cancelAnimationFrame(raf); raf = requestAnimationFrame(step); } };
-  byHash('servicios').leave = () => cancelAnimationFrame(raf);
+  // Con ratón, las capas acompañan al cursor
+  if (FINE && !REDUCED) addEventListener('pointermove', e => { if (scenes[cur] !== byHash('servicios')) return; cx.t = (.5 - e.clientX / innerWidth) * 22; cy.t = (.5 - e.clientY / innerHeight) * 14; loop.start(); }, {passive: true});
+  byHash('servicios').enter = () => { if (!REDUCED) { x.x = 1; x.v = 0; apply(); } setTimeout(() => move(REST), REDUCED ? 0 : 900); };
+  byHash('servicios').leave = () => loop.stop();
+  apply(); move(REST); loop.stop();
 }
 
 /* ═══ 3 · Portafolio: carrusel nativo con tres capas por proyecto ═══ */
@@ -598,56 +627,79 @@ function swapIn(el, dir) {
   [...el.children].forEach((c, i) => c.animate([{transform: `translate3d(${dir * 46}px,10px,0)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 760, delay: i * 60, easing: EASE_OUT, fill: 'backwards'}));
 }
 
-/* ═══ 4 · Planes ═══ */
+/* ═══ 4 · Planes: cada servicio elegido es una capa más de la pila ═══ */
 {
-  const PL = window.PLANS || {servicios: [], productos: []};
-  const box = $('plans'), packBox = $('packs'), PACKS = window.PACKS || []; let curK = 'servicios';
-  // "desde $75.000" → rótulo pequeño "desde" + cifra grande
-  const priceHTML = pr => { const m = /^desde\s+/i.exec(pr || ''); return (m ? '<small>desde</small>' : '') + `<b>${escH(m ? pr.slice(m[0].length) : pr)}</b>`; };
-  packBox.innerHTML = PACKS.map((k, i) => `<article class="pack"><span class="badge">${escH(k.name)}</span><p>${escH(k.desc)}</p><div class="price">${priceHTML(k.price)}${k.save ? `<span>${escH(k.save)}</span>` : ''}</div><button class="btn btn-primary" type="button" data-pack="${i}">Cotizar pack <span class="arr">→</span></button></article>`).join('');
-  packBox.addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if (!b) return; const k = PACKS[+b.dataset.pack]; window.presetWizard?.(k.tipo || 'Otro / aún no sé', k.name); go('contacto'); });
-  function card(p, i) {
-    const cta = p.payUrl
-      ? `<a class="btn btn-primary" href="${escH(p.payUrl)}" target="_blank" rel="noopener">Contratar <span class="arr">↗</span></a>`
-      : `<button class="btn ${p.featured ? 'btn-primary' : 'btn-ghost'}" type="button" data-plan="${i}">Cotizar este plan <span class="arr">→</span></button>`;
-    return `<article class="plan${p.featured ? ' featured' : ''}">
-      ${p.featured ? '<span class="badge">Más elegido</span>' : ''}
-      <div class="plan-top"><h3>${escH(p.name)}</h3>${p.provisional ? '<span class="ex">Ejemplo</span>' : ''}</div>
-      <div class="price">${priceHTML(p.price)}${p.period ? `<span>${escH(p.period)}</span>` : ''}</div>
-      <div class="incl"><p>${escH(p.desc)}</p>
-      <ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul></div>
-      <button class="incl-btn" type="button" aria-expanded="false">Ver qué incluye</button>
-      ${cta}
-    </article>`;
+  const PL = window.PLANS || {servicios: [], productos: []}, PACKS = window.PACKS || [];
+  const list = $('plans'), pile = $('pile'), goBtn = $('kitGo');
+  let k = 'servicios', picked = [], shown = 0;  // picked: posiciones elegidas; la última está delante
+  const clp = t => +(/\$([\d.]+)/.exec(t)?.[1] || '0').replace(/\./g, ''), money = n => '$' + n.toLocaleString('es-CL');
+  const packs = () => k === 'servicios' ? PACKS.map(q => ({...q, ids: (q.incluye || []).map(n => PL[k].findIndex(p => p.name === n))})).filter(q => q.ids.length && !q.ids.includes(-1)) : [];
+  const has = q => q.ids.every(i => picked.includes(i));
+  const same = (i, j) => k === 'productos' || (PL[k][i].grupo && PL[k][i].grupo === PL[k][j].grupo);
+  // Dibujo de cada servicio (los nombres son los de content.js)
+  const ART = {
+    'Sitio web informativo': ['var(--blue)', '<rect x="4" y="4" width="112" height="76" rx="8" class="b"/><path d="M4 18V12a8 8 0 0 1 8-8H108a8 8 0 0 1 8 8V18Z" class="n"/><rect x="16" y="30" width="56" height="9" rx="4" class="c"/><rect x="16" y="45" width="40" height="6" rx="3" class="n"/><rect x="16" y="58" width="28" height="11" rx="5.5" class="c"/><rect x="80" y="30" width="26" height="39" rx="5" class="c2"/>'],
+    'Tienda online': ['var(--signal)', '<path d="M46 32V24a14 14 0 0 1 28 0V32" class="l"/><path d="M32 28H88L94 80H26Z" class="c"/><rect x="46" y="44" width="28" height="7" rx="3.5" class="b"/><rect x="78" y="52" width="38" height="20" rx="6" class="n" transform="rotate(-10 97 62)"/>'],
+    'Aplicación a medida': ['var(--online)', '<rect x="4" y="4" width="88" height="76" rx="8" class="b"/><rect x="12" y="12" width="14" height="60" rx="4" class="n"/><rect x="36" y="48" width="9" height="24" rx="3" class="c2"/><rect x="49" y="36" width="9" height="36" rx="3" class="c"/><rect x="62" y="24" width="9" height="48" rx="3" class="c"/><rect x="82" y="26" width="34" height="54" rx="7" class="n"/><rect x="88" y="33" width="22" height="16" rx="4" class="c"/><rect x="88" y="55" width="22" height="5" rx="2.5" class="b"/><rect x="88" y="65" width="14" height="5" rx="2.5" class="b"/>'],
+    'Identidad visual': ['var(--amber)', '<circle cx="36" cy="42" r="30" class="c"/><path d="M28 30 41 42 28 54" fill="none" stroke="var(--bg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="76" y="12" width="40" height="16" rx="5" class="c"/><rect x="76" y="34" width="40" height="16" rx="5" class="c2"/><rect x="76" y="56" width="40" height="16" rx="5" class="n"/>'],
+    Mantenimiento: ['var(--steel)', '<path d="M60 4 94 17V42C94 61 79 74 60 81 41 74 26 61 26 42V17Z" class="c2"/><path d="M45 43 56 54 77 31" class="s"/>'],
+  };
+  const color = p => (ART[p.name] || ['var(--signal)'])[0];
+  function quote() {
+    const ps = [...picked].sort((a, b) => a - b).map(i => PL[k][i]), pack = packs().find(has);
+    let once = pack ? clp(pack.price) - pack.ids.reduce((s, i) => s + clp(PL[k][i].price), 0) : 0, month = 0;
+    ps.forEach(p => { if (/mes/.test(p.period)) month += clp(p.price); else once += clp(p.price); });
+    const names = [...(pack ? [pack.name] : []), ...ps.map(p => p.name).filter(n => !pack || !pack.incluye.includes(n))];
+    return {ps, pack, once, month, names};
   }
-  let token = 0, hServ = 0;
-  function render(k, dir = 0) {
-    const list = PL[k] || []; curK = k; const my = ++token;
-    // en escritorio, Productos conserva el alto de Servicios para que la escena no se mueva
-    if (dir && innerWidth > 960 && !packBox.hidden) hServ = box.offsetHeight + packBox.offsetHeight + parseFloat(getComputedStyle(packBox).marginTop);
-    const draw = () => {
-      if (my !== token) return;
-      box.style.minHeight = k === 'servicios' || innerWidth <= 960 ? '' : hServ + 'px';
-      box.style.setProperty('--n', Math.max(1, list.length));
-      box.innerHTML = list.map(card).join('');
-      packBox.hidden = k !== 'servicios' || !PACKS.length;
-      if (dir) { swapIn(box, dir); if (!packBox.hidden) swapIn(packBox, dir); }
-    };
-    // primera vez: medir la escena; al cambiar de pestaña se mantiene el encaje (sin saltos)
-    if (!dir) { draw(); setTimeout(() => window.fitScene(), 0); return; }
-    if (REDUCED) return draw();
-    // las tarjetas actuales salen hacia un lado y luego entran las nuevas desde el otro
-    const outEls = [...box.children, ...(packBox.hidden ? [] : packBox.children)];
-    const outs = outEls.map((c, i) => c.animate([{transform: 'none', opacity: 1}, {transform: `translate3d(${-dir * 40}px,0,0)`, opacity: 0}], {duration: 260, delay: Math.min(i, 5) * 25, easing: EASE_IN, fill: 'forwards'}));
-    Promise.all(outs.map(a => a.finished.catch(() => {}))).then(draw);
+  function paint(btn) {
+    const {ps, pack, once, month, names} = quote(), p0 = ps[0];
+    list.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', String(picked.includes(+b.dataset.i))));
+    list.querySelectorAll('[data-pack]').forEach(b => b.setAttribute('aria-pressed', String(has(packs()[b.dataset.pack]))));
+    pile.style.setProperty('--n', Math.max(1, picked.length));
+    [...pile.children].forEach((el, i) => {
+      const z = picked.indexOf(i), was = el.classList.contains('on');
+      el.classList.toggle('on', z >= 0); if (z < 0) return;
+      el.style.setProperty('--z', z);
+      if (was || !btn || REDUCED) return;
+      // la capa nueva sale de la fila que se tocó y cae encima de la pila
+      const a = btn.getBoundingClientRect(), b = pile.getBoundingClientRect();
+      el.animate([{translate: `${(a.left - b.left).toFixed()}px ${(a.top - b.top - z * 44).toFixed()}px`, scale: .82, opacity: 0}, {opacity: 1, offset: .35}, {translate: '0 0', scale: 1, opacity: 1}], {duration: 720, easing: EASE_OUT});
+    });
+    const main = once || month, extra = [once && month ? `+ ${money(month)} al mes` : '', main && !once ? 'al mes' : '', pack ? pack.save : ''].filter(Boolean);
+    $('kitSum').innerHTML = !p0 ? '<small>Tu proyecto</small><b>Toca lo que necesitas</b>' : main ? `<small>Tu proyecto, desde</small><b>$<i></i></b>${extra.map(t => `<span${t === pack?.save ? ' class="save"' : ''}>${escH(t)}</span>`).join('')}` : `<small>${escH(p0.name)}</small><b>${escH(p0.price)}</b><span>${escH(p0.period)}</span>`;
+    if (p0 && main) countUp($('kitSum').querySelector('i'), main, 520, 0, shown || main);
+    shown = main;
+    $('kitSay').textContent = !p0 ? 'No has elegido nada' : `${names.join(' + ')}: ${main ? ['desde ' + money(main), ...extra].join(', ') : p0.price}`;
+    goBtn.innerHTML = p0?.payUrl && ps.length === 1 ? 'Contratar <span class="arr">↗</span>' : p0 ? 'Cotizar <span class="arr">→</span>' : 'Cuéntanos tu caso <span class="arr">→</span>';
   }
-  segmented($('planSeg'), k => render(k, k === 'productos' ? 1 : -1));
-  box.addEventListener('click', e => {
-    const ib = e.target.closest('.incl-btn');
-    if (ib) { const pl = ib.closest('.plan'), open = !pl.classList.contains('open'); box.querySelectorAll('.plan.open').forEach(x => { x.classList.remove('open'); x.querySelector('.incl-btn').setAttribute('aria-expanded', 'false'); }); pl.classList.toggle('open', open); ib.setAttribute('aria-expanded', String(open)); ib.textContent = open ? 'Ocultar' : 'Ver qué incluye'; return; }
-    const b = e.target.closest('[data-plan]'); if (!b) return;
-    const p = PL[curK][+b.dataset.plan];
-    window.presetWizard?.(p.tipo || 'Otro / aún no sé', p.name);
+  function pick(ids, btn) {
+    const off = ids.every(i => picked.includes(i));
+    picked = picked.filter(i => !ids.includes(i) && (off || !ids.some(j => same(i, j)))); if (!off) picked.push(...ids);
+    paint(btn);
+  }
+  function render(to, dir = 0) {
+    const kit = $('planPanel'), h = dir && to === 'productos' && innerWidth > 960 ? kit.offsetHeight : 0;
+    k = to; const L = PL[k] || []; shown = 0;
+    list.innerHTML = L.map((p, i) => `<button class="piece" type="button" data-i="${i}" style="--c:${color(p)}"><i aria-hidden="true"></i><b>${escH(p.name)}${p.featured ? '<em>Más elegido</em>' : ''}${p.provisional ? '<em class="ex">Ejemplo</em>' : ''}</b><span>${escH(p.price)}${/mes/.test(p.period) ? '<small>al mes</small>' : ''}</span></button>`).join('')
+      + packs().map((q, i) => `<button class="piece" type="button" data-pack="${i}" style="--c:var(--signal)"><i aria-hidden="true"></i><b>${escH(q.name)}<small>${escH(q.incluye.join(' + '))}</small></b><span>${escH(q.price)}<small class="save">${escH(q.save)}</small></span></button>`).join('');
+    pile.innerHTML = L.map((p, i) => `<article class="slab" style="--c:${color(p)}"><button class="slab-top" type="button" data-front="${i}"><i aria-hidden="true"></i><b>${escH(p.name)}</b><span>${escH(p.price)}</span></button>
+      <div class="slab-in">${ART[p.name] ? `<svg viewBox="0 0 120 84" aria-hidden="true">${ART[p.name][1]}</svg>` : ''}<p>${escH(p.desc)}</p><ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul></div></article>`).join('');
+    pile.style.setProperty('--max', k === 'productos' ? 1 : new Set(L.map(p => p.grupo || p.name)).size);
+    picked = L.length ? [Math.max(0, L.findIndex(p => p.featured))] : [];
+    paint(); if (dir) { swapIn(list, dir); pile.animate([{translate: `${dir * 46}px 0`, opacity: 0}, {translate: '0 0', opacity: 1}], {duration: REDUCED ? 1 : 760, easing: EASE_OUT}); }
+    kit.nextElementSibling.style.marginBottom = h ? h - kit.offsetHeight + 'px' : '';  // en escritorio, Productos conserva el alto y la escena no se mueve
+    if (!h) setTimeout(() => window.fitScene(), 0);
+  }
+  segmented($('planSeg'), to => render(to, to === 'productos' ? 1 : -1));
+  list.addEventListener('click', e => { const b = e.target.closest('.piece'); if (b) pick(b.dataset.i ? [+b.dataset.i] : packs()[b.dataset.pack].ids, b); });
+  // tocar una capa de atrás la trae al frente
+  pile.addEventListener('click', e => { const b = e.target.closest('[data-front]'); if (!b) return; const i = +b.dataset.front; picked = [...picked.filter(j => j !== i), i]; paint(); });
+  goBtn.addEventListener('click', e => {
+    const {ps, pack, names} = quote();
+    if (ps.length === 1 && ps[0].payUrl) { goBtn.href = ps[0].payUrl; goBtn.target = '_blank'; goBtn.rel = 'noopener'; return; }
+    e.preventDefault();
+    if (ps.length) window.presetWizard?.((pack || ps[0]).tipo || 'Otro / aún no sé', names.join(' + ').slice(0, 80));  // la base admite 80 caracteres
     go('contacto');
   });
   render('servicios');
@@ -663,7 +715,32 @@ function swapIn(el, dir) {
     </article>`).join('');
   const JOIN = window.JOIN;
   if (JOIN) $('team').insertAdjacentHTML('beforeend', `<article class="member join"><div class="avatar" aria-hidden="true">+</div><div><h3>${escH(JOIN.title)}</h3><p>${escH(JOIN.text)}</p>${JOIN.note ? `<small class="join-note">${escH(JOIN.note)}</small>` : ''}</div><button class="btn btn-ghost" type="button" data-go="contacto">Escríbenos <span class="arr">→</span></button></article>`);
-  $('team').style.setProperty('--n', Math.max(1, Math.min(TEAM.length, 4)));
+  // Baraja: la tarjeta de delante se arrastra y pasa atrás; tocar otra la trae al frente
+  const deck = $('team'), cards = [...deck.children]; let front = 0, grab = null;
+  const place = () => cards.forEach((c, i) => { c.style.setProperty('--p', (i - front + cards.length) % cards.length); });
+  const turn = to => { front = (to + cards.length) % cards.length; place(); };
+  function toss(dir, dx = 0) {
+    const c = cards[front], out = {translate: `${dir * 72}% -4%`, rotate: `${dir * 9}deg`}; c.style.translate = c.style.rotate = '';
+    if (REDUCED) return turn(front + 1);
+    c.animate([{translate: `${dx}px 0`, rotate: `${dx * .03}deg`}, out], {duration: 200, easing: 'ease-out', fill: 'forwards'}).onfinish = e => { turn(front + 1); e.target.cancel(); c.animate([out, {translate: '0 0', rotate: '0deg'}], {duration: 620, easing: EASE_OUT}); };
+  }
+  deck.addEventListener('pointerdown', e => { if (!e.button && e.target.closest('.member') === cards[front]) grab = {x: e.clientX, dx: 0}; });
+  deck.addEventListener('pointermove', e => {
+    if (!grab) return; const dx = e.clientX - grab.x, c = cards[front];
+    if (!grab.on) { if (Math.abs(dx) < 8) return; grab.on = true; c.setPointerCapture(e.pointerId); }
+    grab.dx = dx; c.style.translate = `${dx}px 0`; c.style.rotate = `${dx * .03}deg`;
+  });
+  const drop = e => {
+    if (!grab?.on) { grab = null; return; }
+    const {dx} = grab, c = cards[front]; grab = null;
+    if (e.type === 'pointerup' && Math.abs(dx) > 60) return toss(Math.sign(dx), dx);
+    c.style.translate = c.style.rotate = ''; if (!REDUCED) c.animate([{translate: `${dx}px 0`, rotate: `${dx * .03}deg`}, {translate: '0 0', rotate: '0deg'}], {duration: 520, easing: EASE_OUT});
+  };
+  deck.addEventListener('pointerup', drop); deck.addEventListener('pointercancel', drop);
+  deck.addEventListener('click', e => { const i = cards.indexOf(e.target.closest('.member')); if (i >= 0 && i !== front) { e.stopPropagation(); turn(i); } });
+  deck.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); toss(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); turn(front - 1); } });
+  $('deckNext').onclick = () => toss(1);
+  place();
   const P = window.PROJECTS || [];
   const STATS = [[P.length, 'proyectos en el portafolio'], [P.filter(x => x.status === 'live').length, 'sistemas en producción'], [2, 'socios fundadores']];
   $('stats').innerHTML = STATS.map(([n, t]) => `<div class="stat"><b data-n="${n}">${n}</b><span>${escH(t)}</span></div>`).join('');
@@ -671,6 +748,22 @@ function swapIn(el, dir) {
   if (QUOTES.length) {
     $('quotes').innerHTML = QUOTES.map(q => `<figure class="quote-card"><blockquote>“${escH(q.quote)}”</blockquote><figcaption><b>${escH(q.name)}</b> · ${escH(q.company)}</figcaption></figure>`).join('');
     $('quotes').hidden = false;
+  }
+  // Propósito: el nombre del visitante, puesto en una web, una tarjeta y un celular. No se guarda ni se envía
+  {
+    const idt = $('idt'), input = $('bizName'), COLORS = [['#F95A8A', 'Rosa'], ['#7FA8F0', 'Azul'], ['#3EE6C4', 'Verde'], ['#FFB547', 'Ámbar']];
+    const pop = () => { if (!REDUCED) [...idt.children].forEach((el, i) => el.animate([{translate: `0 ${-5 - i * 6}px`}, {translate: '0 0'}], {duration: 520, delay: i * 40, easing: EASE_OUT})); };
+    const write = () => {
+      const name = input.value.trim() || 'Tu negocio', w = name.split(/\s+/).filter(x => !/^(de|del|la|las|el|los|y|e)$/i.test(x));
+      idt.querySelectorAll('.nm').forEach(el => { el.textContent = name; }); idt.style.setProperty('--len', Math.max(8, name.length));
+      idt.querySelectorAll('.ini').forEach(el => { el.textContent = (w.length ? w : [name]).slice(0, 2).map(x => [...x][0]).join('').toUpperCase(); });
+    };
+    $('bizColors').innerHTML = COLORS.map(([c, n], i) => `<button type="button" style="--c:${c}" data-c="${c}" aria-label="${n}" aria-pressed="${!i}"></button>`).join('');
+    $('bizColors').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$('bizColors').children].forEach(x => x.setAttribute('aria-pressed', String(x === b))); idt.style.setProperty('--c', b.dataset.c); pop(); });
+    input.addEventListener('input', () => { write(); pop(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+    $('bizGo').onclick = () => { const name = input.value.trim(), msg = $('fMsg'); if (name && !msg.value.trim()) msg.value = `Mi negocio se llama ${name}. `; go('contacto'); };
+    write();
   }
   const panels = {equipo: $('panelEquipo'), proposito: $('panelProposito'), proceso: $('panelProceso')}, ORDER = Object.keys(panels);
   let curK = 'equipo';
@@ -712,7 +805,25 @@ function swapIn(el, dir) {
     if (s === 1) return !!data.plazo;
     return true;
   }
+  // Cada respuesta queda como una capa detrás del formulario; tocarla permite cambiarla
+  const pile = $('wLayers'), live = [];
+  const rise = (el, delay = 0) => { if (!REDUCED) el.animate([{translate: '0 60px', opacity: 0}, {translate: '0 0', opacity: 1}], {duration: 700, delay, easing: EASE_OUT, fill: 'backwards'}); };
+  function layers() {
+    const rows = s === 4 ? [] : [['Necesito', data.plan || data.tipo], ['Plazo', data.plazo], ['Contacto', data.nombre]].slice(0, s), sent = s === 4;
+    while (live.length > rows.length) {
+      const el = live.pop(), i = live.length; el.inert = true;
+      if (REDUCED) el.remove(); else el.animate([{translate: '0 0', opacity: 1}, {translate: sent ? '0 -90px' : '0 60px', opacity: 0}], {duration: 420, delay: sent ? i * 90 : 0, easing: EASE_IN, fill: 'both'}).onfinish = () => el.remove();
+    }
+    rows.forEach(([name, v], i) => {
+      let el = live[i];
+      if (!el) { el = document.createElement('button'); el.type = 'button'; el.className = 'wl'; el.innerHTML = '<span></span><b></b><i>Cambiar</i>'; el.onclick = () => { if (!sending) show(i); }; pile.append(el); live.push(el); rise(el, 200); }
+      el.querySelector('span').textContent = name; el.querySelector('b').textContent = v; el.style.setProperty('--up', rows.length - i);
+    });
+    document.querySelector('.contact').classList.toggle('busy', s > 0);
+  }
+  byHash('contacto').enter = () => live.forEach((el, i) => rise(el, 700 + i * 120));
   function chrome() {
+    layers();
     [...$('wSteps').children].forEach((i, k) => i.classList.toggle('on', k <= s));
     $('wCount').textContent = s === 4 ? 'ENVIADO' : `PASO ${s + 1} DE 4`;
     document.querySelector('.w-nav').hidden = s === 4;

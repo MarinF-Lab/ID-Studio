@@ -48,7 +48,8 @@ async function abrir({raiz = path.join(__dirname, '..'), salida = fs.mkdtempSync
     tema: (claro) => cdp('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: claro ? 'light' : 'dark'}]}),
     ir: async (ruta) => { await cdp('Page.navigate', {url: `http://localhost:${WEB}/${ruta}`}); await espera(400); for (let i = 0; i < 80 && (await ev('document.readyState')) !== 'complete'; i++) await espera(250); },
     foto: async (nombre) => { const f = path.join(salida, nombre + '.jpg'); fs.writeFileSync(f, Buffer.from((await cdp('Page.captureScreenshot', {format: 'jpeg', quality: 80})).data, 'base64')); return f; },
-    cerrar: async () => { ws.close(); await fetch(BASE + '/json/close/' + t.id).catch(() => {}); adb('reverse', '--remove', `tcp:${WEB}`); adb('forward', '--remove', `tcp:${CDP}`); servidor.closeAllConnections(); servidor.close(); },
+    cerrar: async () => { ws.close(); await fetch(BASE + '/json/close/' + t.id).catch(() => {}); for (const [k, n] of [['reverse', WEB], ['forward', CDP]]) try { adb(k, '--remove', `tcp:${n}`); } catch { console.error('AVISO: el móvil se desconectó del USB durante la prueba'); }  // sin tapar el error de origen
+      servidor.closeAllConnections(); servidor.close(); },
   };
 }
 module.exports = {abrir};

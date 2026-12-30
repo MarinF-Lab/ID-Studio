@@ -1,7 +1,7 @@
 # ID Studio — DESIGN.md
 
 **Concepto:** *Capas con profundidad, en escenas.*
-La web se recorre como una secuencia de cinco escenas a pantalla completa (sin scroll
+La web se recorre como una secuencia de seis escenas a pantalla completa (sin scroll
 infinito). La profundidad no viene de modelos 3D sino de **capas planas** a distintas
 alturas, con sombras suaves y movimiento con **física de resorte**. Cada escena tiene
 su propia forma de interacción.
@@ -16,10 +16,11 @@ emoji como iconos, tarjetas idénticas en fila, scroll infinito.
 | # | Escena | Interacción |
 |---|---|---|
 | 1 | Inicio | Portátil plano por capas (globo, ventanas de SIGEDUAL e ID Contable, tapa, teclado, etiquetas) con parallax de cursor, dedo o inclinación, y la **terminal interactiva** en su pantalla (`ayuda`, `servicios`, `portafolio`, `proceso`, `contacto`, `proyectos`, `limpiar`). Entre Inicio y Portafolio la cámara entra en la pantalla y sale de ella |
-| 2 | Servicios | **Selector** que desarma y recompone la escena de la derecha; "Cotizar esto" preselecciona el formulario |
+| 2 | Servicios | **Línea del boceto al producto**: la composición está dos veces, dibujada en líneas (`.draft`, una copia que crea `script.js`) y terminada; arrastrar la línea decide cuánto se ve de cada una y separa las capas. El **selector** la desarma y la recompone, y cada servicio empieza en boceto. "Cotizar esto" preselecciona el formulario |
 | 3 | Portafolio | **Un proyecto cada vez** en un carrusel con desplazamiento nativo + **filtros** por categoría. Cada proyecto tiene tres capas planas (número y órbita, ventana, detalle de lo que hace) que se separan al deslizar, movidas por CSS (`view-timeline`) y sin JavaScript por fotograma. Las ventanas no llevan cifras inventadas y muestran la dirección real. Datos en `projects.js`; el dibujo de cada proyecto, en `ART` (`script.js`) |
-| 4 | Proceso | **Línea de tiempo arrastrable** (4 etapas); los entregables se desplazan según su profundidad |
-| 5 | Contacto | **Formulario por pasos** (tipo → plazo → datos → resumen) |
+| 4 | Planes | **Pila de capas**: cada servicio que se toca sale de su fila y cae sobre la pila; el total suma los precios de `content.js` y aplica el pack si están sus servicios. De un mismo `grupo` solo se elige uno. Tocar una capa de atrás la trae delante; "Cotizar" lleva la lista al formulario (máximo 80 caracteres, el límite de la base) |
+| 5 | Nosotros | Tres pestañas. **Equipo**: baraja que se arrastra. **Propósito**: el visitante escribe el nombre de su negocio y lo ve en una web, una tarjeta y un celular (no se guarda; "Lo quiero así" lo pone en el mensaje). **Cómo trabajamos**: línea de tiempo arrastrable (4 etapas) con entregables por profundidad |
+| 6 | Contacto | **Formulario por pasos** (tipo → plazo → datos → resumen); cada respuesta queda como una capa detrás del formulario y se toca para cambiarla |
 
 **Navegación:** rueda/trackpad (un gesto = una escena, se ignora la inercia), deslizar en
 móvil, ↑/↓/PageUp/PageDown/Espacio, puntos laterales, menú y `#hash` por escena.
@@ -63,5 +64,6 @@ La marca completa (logo, tokens, componentes) está en el manual y en el kit `br
 
 - Resorte amortiguado (`Spring`: rigidez 60–140, amortiguación 14–20) para parallax,
   arrastres y encaje; nada usa interpolación lineal.
-- Los bucles de animación corren solo en la escena activa y con la pestaña visible.
+- Los bucles de animación corren solo en la escena activa y con la pestaña visible, y los de Servicios se paran al llegar al reposo.
+- Las capas que se mueven llevan **sombra corta** (`0 10px 22px`): `--shadow` es para lo que está quieto. Con las sombras grandes un Galaxy A71 baja de 57 a 32 fotogramas por segundo.
 - `prefers-reduced-motion`: transiciones como fundido corto, sin parallax ni flotación.

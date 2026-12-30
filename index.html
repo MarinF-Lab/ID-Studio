@@ -6,7 +6,7 @@
   <title>ID Studio — Technology Services</title>
   <meta name="description" content="ID Studio — Technology Services: diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.">
   <meta name="theme-color" content="#121F30">
-  <meta name="app-version" content="c4d4cf5cb220">
+  <meta name="app-version" content="e1d04d36c15b">
   <script>(()=>{let t;try{t=localStorage.getItem('ids-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;try{var nv=performance.getEntriesByType('navigation')[0];if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&(!nv||nv.type!=='reload'))document.documentElement.classList.add('is-boot')}catch(e){}if(t==='light')document.querySelector('meta[name=theme-color]').content='#D9DDE2'})()</script>
   <link rel="canonical" href="https://id-studio-53f5a.web.app/">
   <meta property="og:type" content="website">
@@ -33,7 +33,7 @@
   <link rel="manifest" href="site.webmanifest?v=b8d542bb">
   <link rel="preload" href="assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=e677b7c3b5">
+  <link rel="stylesheet" href="styles.css?v=17e757d570">
 </head>
 <body data-firebase="firebase.js?v=731d751291">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="idMark" viewBox="0 0 240 240"><g><circle cx="120" cy="120" r="104" style="fill:var(--m-glow)" opacity=".55"/><g fill="none" style="stroke:var(--m-lines)" stroke-width="3"><ellipse cx="120" cy="33" rx="57" ry="16"/><ellipse cx="120" cy="69" rx="95" ry="21"/><ellipse cx="120" cy="120" rx="109" ry="27"/><ellipse cx="120" cy="171" rx="95" ry="21"/><ellipse cx="120" cy="207" rx="57" ry="16"/><ellipse cx="120" cy="120" rx="66" ry="109"/><line x1="120" y1="11" x2="120" y2="229"/></g><circle cx="120" cy="120" r="110" fill="none" style="stroke:var(--m-outline)" stroke-width="5"/><ellipse cx="131" cy="183" rx="68" ry="7" style="fill:var(--m-shadow)" opacity=".22" transform="rotate(-11 131 183)"/><g transform="translate(57 92) rotate(-11)"><path d="M2 76 H120 L138 88 V92 H-14 V88 Z" style="fill:var(--m-deck)"/><path d="M-14 92 H138 V95 H-14 Z" style="fill:var(--m-edge)"/><rect x="52" y="81" width="22" height="3" rx="1.5" style="fill:var(--m-pad)" opacity=".5"/><rect x="0" y="0" width="122" height="79" rx="7" style="fill:var(--m-body)"/><rect x="6" y="6" width="110" height="66" rx="4" style="fill:var(--m-screen)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6"><line x1="19" y1="18" x2="48" y2="18" style="stroke:var(--m-bars)" opacity=".6"/><polyline points="21,28 33,37.5 21,47" style="stroke:var(--m-chev)"/><line x1="42" y1="45" x2="73" y2="45" style="stroke:var(--m-bars)"/><line x1="22" y1="57" x2="73" y2="57" style="stroke:var(--m-plum)"/></g></g></g></symbol><symbol id="idGlobe" viewBox="0 0 240 240"><g fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"><circle vector-effect="non-scaling-stroke" cx="120" cy="120" r="110"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="33" rx="57" ry="16"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="69" rx="95" ry="21"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="109" ry="27"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="171" rx="95" ry="21"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="207" rx="57" ry="16"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="66" ry="109"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="28" ry="109"/><line vector-effect="non-scaling-stroke" x1="120" y1="10" x2="120" y2="230"/></g></symbol></svg>
@@ -149,7 +149,7 @@
   <div class="inner"><div class="frame">
     <div class="sec-head t" data-z=".2">
       <div><div class="eyebrow">Servicios</div><h2 class="disp">De la idea a <em class="hl">producción</em>.</h2></div>
-      <p>Elige un servicio para ver cómo se ve en la práctica.</p>
+      <p>Elige un servicio y mueve la línea: del boceto al producto terminado.</p>
     </div>
     <div class="svc-grid">
       <div class="tabs t" data-z=".4" role="tablist" aria-label="Servicios" id="tabs">
@@ -166,8 +166,9 @@
           <span class="tab-more"><div><p>Monitoreo, actualizaciones de seguridad, respaldos y mejoras continuas para que tus sistemas sigan en línea.</p><span class="tags"><span>Soporte</span><span>Seguridad</span><span>Respaldos</span></span><span class="quote" data-quote="Mantenimiento">Cotizar esto →</span></div></span>
         </button>
       </div>
-      <div class="compo-box t" data-z=".8" id="compoBox" aria-hidden="true">
-        <div class="compo" id="compo">
+      <div class="compo-box t" data-z=".8" id="compoBox">
+        <div class="compo">
+          <div class="face" id="compo" aria-hidden="true">
           <div class="set" data-set="sw">
             <div class="card sw-a" data-z=".45"><div class="winbar"><i></i><i></i><i></i><span>panel.app</span></div>
               <div class="app" style="--c:var(--signal);height:230px"><div class="app-side"><div class="logo"></div><span class="on"></span><span></span><span></span><span></span></div>
@@ -199,6 +200,8 @@
             <div class="chip mt-c" data-z="1.1"><i></i>todo en línea</div>
             <div class="chip mt-d" data-z="1">respaldo 03:00 <b>✓</b></div>
           </div>
+          </div>
+          <div class="wipe" id="wipe" role="slider" tabindex="0" aria-label="Boceto visible" aria-valuemin="0" aria-valuemax="100"><b>boceto</b><i aria-hidden="true">↔</i><b>producción</b></div>
         </div>
       </div>
     </div>
@@ -212,12 +215,15 @@
     <div class="sec-head t" data-z=".2">
       <div><div class="eyebrow">Planes</div><h2 class="disp">Precios <em class="hl">claros</em>.</h2></div>
       <div class="seg" role="tablist" aria-label="Tipo de plan" id="planSeg">
-        <button role="tab" aria-selected="true" aria-controls="plans" data-k="servicios">Servicios</button>
-        <button role="tab" aria-selected="false" aria-controls="plans" data-k="productos" tabindex="-1">Productos</button>
+        <button role="tab" aria-selected="true" aria-controls="planPanel" data-k="servicios">Servicios</button>
+        <button role="tab" aria-selected="false" aria-controls="planPanel" data-k="productos" tabindex="-1">Productos</button>
       </div>
     </div>
-    <div class="plans t" data-z=".6" id="plans" role="tabpanel"></div>
-    <div class="packs t" data-z=".75" id="packs"></div>
+    <div class="kit t" data-z=".6" id="planPanel" role="tabpanel" aria-label="Arma tu proyecto">
+      <div class="kit-list" id="plans"></div>
+      <div class="pile" id="pile"></div>
+      <div class="kit-sum"><div id="kitSum" aria-hidden="true"></div><p class="sr" id="kitSay" role="status"></p><a class="btn btn-primary" id="kitGo" href="#contacto"></a></div>
+    </div>
     <p class="plans-note t" data-z=".85">Precios base en pesos chilenos, IVA incluido: el valor final depende de lo que necesites. Cada proyecto parte con una cotización sin costo. ¿No encuentras lo que buscas? <button class="link" data-go="contacto">Cuéntanos tu caso</button></p>
   </div></div>
 </section>
@@ -241,16 +247,31 @@
           <p class="lead-s">Somos un estudio de Retiro, Región del Maule, fundado por dos socios. Diseñamos y programamos en el mismo equipo, y seguimos sumando talento de la zona.</p>
           <div class="stats" id="stats"></div>
         </div>
-        <div class="team" id="team"></div>
+        <div class="deck-box">
+          <div class="deck" id="team" role="group" aria-label="Equipo: arrastra una tarjeta o usa las flechas" tabindex="0"></div>
+          <p class="deck-hint">Arrastra la tarjeta para ver la siguiente <button class="round" type="button" id="deckNext" aria-label="Siguiente tarjeta">→</button></p>
+        </div>
       </div>
       <div class="quotes" id="quotes" hidden></div>
     </div>
     <div class="about-panel off" id="panelProposito" role="tabpanel" inert>
-      <dl class="mv">
+      <div class="purpose">
+        <p class="mv-quote">Porque tu <span class="idw"><em class="hl">ID<span class="cur">&gt;<i>_</i></span></em>entidad</span> importa.</p>
+        <div class="idt" id="idt" aria-hidden="true">
+          <div class="idt-win"><div class="winbar"><i></i><i></i><i></i><span class="nm"></span></div><div class="idt-hero"><b class="nm"></b><u></u><u></u><em></em></div></div>
+          <div class="idt-card"><i class="ini"></i><b class="nm"></b><u></u></div>
+          <div class="idt-phone"><i class="ini"></i><b class="nm"></b><u></u><em></em></div>
+        </div>
+        <div class="idt-form">
+          <label for="bizName">El nombre de tu negocio<input id="bizName" maxlength="28" autocomplete="organization" placeholder="Escríbelo y míralo aquí"></label>
+          <div class="idt-colors" role="group" aria-label="Color de la muestra" id="bizColors"></div>
+          <button class="btn btn-primary" type="button" id="bizGo">Lo quiero así <span class="arr">→</span></button>
+        </div>
+        <dl class="mv">
         <div><dt>Misión</dt><dd>Crear sitios web, identidades visuales y aplicaciones a medida que den presencia digital profesional a personas y negocios que hoy no la tienen, con trato cercano y precios accesibles.</dd></div>
         <div><dt>Visión</dt><dd>Ser un estudio digital de referencia en el Maule hacia 2030, con productos propios de software y un equipo de jóvenes talentos de la zona.</dd></div>
       </dl>
-      <p class="mv-quote">Porque tu <span class="idw"><em class="hl">ID<span class="cur">&gt;<i>_</i></span></em>entidad</span> importa.</p>
+      </div>
     </div>
     <div class="about-panel off" id="panelProceso" role="tabpanel" inert>
       <p class="proc-hint">Arrastra el control por la línea para ver qué recibes en cada etapa.</p>
@@ -284,14 +305,16 @@
         <div class="eyebrow t" data-z=".2">Contacto</div>
         <h2 class="disp t" data-z=".35">¿Tu proyecto es el <em class="hl">siguiente</em>?</h2>
         <p class="t" data-z=".5" style="color:var(--ink-2);max-width:440px;margin:0">Responde tres preguntas y te contestamos en menos de 24 horas con una propuesta inicial sin costo.</p>
-        <div class="t" data-z=".6">
+        <div class="contact-more t" data-z=".6">
           <div class="mail"><code id="mailTxt">id.studio.tecserv@gmail.com</code><button type="button" id="copyMail">Copiar</button></div>
           <a class="btn btn-wa" id="waLeft" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>Escríbenos por WhatsApp</a>
           <p class="note">Chile · atención remota a todo el país · Lun–Vie 9:00–18:00</p>
           <p class="foot">© <span id="year">2026</span> ID STUDIO — TECHNOLOGY SERVICES</p>
         </div>
       </div>
-      <div class="wizard t" data-z=".85" id="wizard">
+      <div class="wizard-box t" data-z=".85">
+      <div class="w-layers" id="wLayers"></div>
+      <div class="wizard" id="wizard">
         <div class="w-top"><div class="w-steps" id="wSteps"><i class="on"></i><i></i><i></i><i></i></div><span class="w-count" id="wCount">PASO 1 DE 4</span></div>
         <div class="w-body" id="wBody">
           <div class="wstep" data-step="0">
@@ -342,15 +365,16 @@
           <button class="btn btn-primary" id="wNext" disabled>Siguiente <span class="arr">→</span></button>
         </div>
       </div>
+      </div>
     </div>
   </div></div>
 </section>
 </main>
 
 <script src="vendor/lenis.min.js?v=15ed2caf24"></script>
-<script src="content.js?v=10921c6dc0"></script>
+<script src="content.js?v=9c5408cd03"></script>
 <script src="projects.js?v=9775a1fb21"></script>
-<script src="script.js?v=e7d7f53fc5"></script>
+<script src="script.js?v=57b9565df6"></script>
 <!-- firebase.js se cargará cuando el formulario se conecte a Firestore -->
 </body>
 </html>
