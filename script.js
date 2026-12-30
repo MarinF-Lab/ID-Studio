@@ -14,7 +14,7 @@ class Spring {
 // Bucle por escena: corre solo mientras la escena está activa y la pestaña visible
 function makeLoop(tick) {
   let raf = 0, last = 0, on = false;
-  const frame = now => { const dt = clamp((now - last) / 1000 || 0, 0, .05); last = now; tick(dt, now / 1000); raf = requestAnimationFrame(frame); };
+  const frame = now => { const dt = clamp((now - last) / 1000 || 0, 0, .05); last = now; tick(dt, now / 1000); if (on) raf = requestAnimationFrame(frame); };
   return {
     start() { if (on) return; on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     stop() { on = false; cancelAnimationFrame(raf); },
@@ -40,14 +40,23 @@ function enterLayers(els, dir, base = 260, dist = 1) {
       [...el.querySelectorAll('.layer')].sort((a, b) => parseFloat(a.dataset.depth) - parseFloat(b.dataset.depth)).forEach((L, i) => {
         L.getAnimations().forEach(a => a.cancel());
         const d = parseFloat(L.dataset.depth) || .5;
-        L.animate([{opacity: 0, translate: `0 ${dir * (36 + 40 * d) * dist}px`, scale: .94}, {opacity: 1, offset: .3}, {opacity: 1, translate: '0 0', scale: 1}],
-          {duration: 1000, delay: base + 120 + i * 95, easing: EASE_OUT, fill: 'backwards'});
+        // las de atrás llegan desde lejos y las de delante, desde detrás de quien mira
+        L.animate([{opacity: 0, translate: `0 ${dir * (36 + 40 * d) * dist}px`, scale: 1 + (d - .52) * .5}, {opacity: 1, offset: .3}, {opacity: 1, translate: '0 0', scale: 1}],
+          {duration: 1100, delay: base + 120 + i * 95, easing: EASE_OUT, fill: 'backwards'});
       });
       return;
     }
     el.getAnimations().forEach(a => a.cancel());
     el.animate([{transform: `translate3d(0,${dir * (70 + 230 * z) * dist}px,0)`, opacity: 0}, {transform: 'translate3d(0,0,0)', opacity: 1}],
       {duration: REDUCED ? 220 : 980, delay: REDUCED ? 120 : base + z * 120, easing: REDUCED ? 'linear' : EASE_OUT, fill: 'backwards'});
+  });
+}
+// Entrar en la pantalla del portátil y salir de ella: todo crece o se aleja desde el centro
+function zoomLayers(els, enter, delay) {
+  els.forEach(el => {
+    const z = parseFloat(el.dataset.z || .5), far = {transform: `scale(${(.62 + .2 * z).toFixed(2)})`, opacity: 0}, near = {transform: 'none', opacity: 1};
+    el.getAnimations().forEach(a => a.cancel());
+    el.animate(enter ? [far, near] : [near, far], enter ? {duration: 700, delay: delay + z * 100, easing: EASE_OUT, fill: 'backwards'} : {duration: 320, easing: EASE_IN, fill: 'forwards'});
   });
 }
 // Títulos que se revelan por palabras al entrar a una escena
@@ -130,22 +139,29 @@ function go(to) {
   if (busy || to === cur) return;
   setMenu(false);
   const from = scenes[cur], next = scenes[to], dir = to > cur ? 1 : -1;
+  const dive = !REDUCED && [from.hash, next.hash].sort().join() === 'inicio,portafolio';  // entre Inicio y Portafolio se pasa por la pantalla del portátil
   busy = true;
-  from.leave();
-  leaveLayers([...from.el.querySelectorAll('.t')], dir);
+  const veil = from.leave(dive);
+  if (!dive) leaveLayers([...from.el.querySelectorAll('.t')], dir);
+  else if (dir < 0) { from.el.style.zIndex = 3; zoomLayers([...from.el.querySelectorAll('.t')], false); }
   from.lenis?.stop();
   next.el.hidden = false; next.inner.scrollTop = 0; fitScene(next); next.lenis?.resize(); next.lenis?.scrollTo(0, {immediate: true, force: true}); next.lenis?.start();
   from.el.classList.remove('active'); next.el.classList.add('active');
-  enterLayers([...next.el.querySelectorAll('.t')], dir);
-  revealWords(next.el, 300);
+  if (!dive) enterLayers([...next.el.querySelectorAll('.t')], dir);
+  else if (dir > 0) {
+    zoomLayers([...next.el.querySelectorAll('.t')], true, veil + 60);
+    next.inner.style.visibility = 'hidden';  // se dibuja cuando la pantalla ya lo cubre todo: así no frena la cámara
+    setTimeout(() => { next.inner.style.visibility = ''; }, veil + 20);
+  }
+  if (!dive || dir > 0) revealWords(next.el, dive ? veil + 120 : 300);
   cur = to; updateChrome();
   try { history.replaceState(null, '', '#' + next.hash); } catch {}
-  next.enter();
-  window.setBackdrop(next.hash === 'portafolio' ? window.pfState?.() : {});
+  next.enter(dive);
+  window.setBackdrop();
   // accesibilidad: el foco acompaña a la escena (lectores de pantalla leen su nombre)
   if (!next.el.contains(document.activeElement)) next.el.focus({preventScroll: true});
-  setTimeout(() => { from.el.hidden = true; from.el.querySelectorAll('.t').forEach(e => e.getAnimations().forEach(a => a.cancel())); }, REDUCED ? 260 : 820);
-  setTimeout(() => { busy = false; }, REDUCED ? 300 : 950);
+  setTimeout(() => { from.el.hidden = true; from.el.style.zIndex = ''; from.el.querySelectorAll('.t').forEach(e => e.getAnimations().forEach(a => a.cancel())); }, REDUCED ? 260 : dive ? 900 : 820);
+  setTimeout(() => { busy = false; }, REDUCED ? 300 : dive ? 1000 : 950);
   // volver a medir cuando las capas ya llegaron (durante la entrada están desplazadas)
   setTimeout(() => { if (scenes[cur] === next) next.lenis?.resize(); }, REDUCED ? 320 : 1500);
 }
@@ -153,11 +169,11 @@ window.goScene = go;
 // Fondo de marca: el globo del logo cambia de lugar y giro con cada escena
 const BD = {inicio: [64, 50, 1, 0], portafolio: [50, 52, .95, 0], servicios: [78, 58, .95, 0], planes: [50, 104, 1.35, 0], nosotros: [16, 62, 1.05, 0], contacto: [84, 46, 1.1, 0]};
 const bd = $('backdrop');
-window.setBackdrop = (opts = {}) => {
+window.setBackdrop = () => {
   const [x, y, sc, r] = BD[scenes[cur].hash] || BD.inicio;
   bd.style.setProperty('--bx', x + 'vw'); bd.style.setProperty('--by', y + 'vh'); bd.style.setProperty('--bs', sc);
   bd.style.setProperty('--br', r + 'deg');
-  bd.classList.toggle('off', scenes[cur].hash === 'portafolio');  // en el portafolio el fondo queda limpio
+  bd.classList.toggle('off', ['inicio', 'portafolio'].includes(scenes[cur].hash));  // la portada trae su propio globo por capas; el portafolio queda limpio
 };
 if (FINE && !REDUCED) { let pe = null, praf = 0;
   addEventListener('pointermove', e => { pe = e; if (!praf) praf = requestAnimationFrame(() => { praf = 0; bd.style.setProperty('--px', ((pe.clientX / innerWidth - .5) * -26).toFixed(1) + 'px'); bd.style.setProperty('--py', ((pe.clientY / innerHeight - .5) * -18).toFixed(1) + 'px'); }); }, {passive: true}); }
@@ -210,7 +226,7 @@ addEventListener('touchstart', e => { const t = e.touches[0]; ty0 = t.clientY; t
 addEventListener('touchend', e => {
   if (ty0 === null) return; const t = e.changedTouches[0]; const dy = ty0 - t.clientY, dx = tx0 - t.clientX; ty0 = null;
   if (Math.abs(dy) < 70 || Math.abs(dx) > Math.abs(dy)) return;
-  if (e.target.closest('.track,.arc')) { if (Math.abs(dx) > 30) return; }
+  if (e.target.closest('.track,.pj-track')) { if (Math.abs(dx) > 30) return; }
   if (dy > 0 && atEdge.down) go(cur + 1); else if (dy < 0 && atEdge.up) go(cur - 1);
 }, {passive: true});
 // Teclado
@@ -228,22 +244,104 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
 
 /* ═══ 1 · Inicio: capas + terminal interactiva ═══ */
 {
-  const box = $('stageBox'), stage = $('stage');
-  fitScale(box, 620, 560);
-  const layers = [...stage.querySelectorAll('.layer')].map((el, i) => ({el, d: parseFloat(el.dataset.depth), rot: parseFloat(el.dataset.rot || 0), ph: i * 1.7, x: new Spring(0, 90, 16), y: new Spring(0, 90, 16)}));
-  const tiltX = new Spring(0, 60, 14), tiltY = new Spring(0, 60, 14);
-  const ptr = {x: 0, y: 0};
-  if (FINE) addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; ptr.y = e.clientY / innerHeight * 2 - 1; }, {passive: true});
-  const loop = makeLoop((dt, t) => {
-    tiltX.t = -ptr.y * 4; tiltY.t = ptr.x * 6; tiltX.step(dt); tiltY.step(dt);
-    stage.style.transform = `translate(-50%,-50%) scale(var(--s,1)) rotateX(${tiltX.x}deg) rotateY(${tiltY.x}deg)`;
+  const scene = byHash('inicio'), stage = $('stage'), lid = $('lapLid'), text = $('heroText');
+  // Capas planas a distinta distancia de la cámara. El texto también es una capa, sin parallax
+  const layers = [...stage.querySelectorAll('.layer')].map(el => ({el, d: +el.dataset.depth, z: +el.dataset.far}));
+  layers.push({el: text, d: 0, z: .85});
+  const px = new Spring(0, 90, 16), py = new Spring(0, 90, 16), cam = new Spring(0, 190, 26);  // cam: 0 = portada, 1 = dentro de la pantalla
+  const BIG = 3.2;  // ninguna capa se amplía más: antes de llegar ya no se ve
+  let S = 3, dx = 0, dy = 0, tween = null;
+  // Centro de la pantalla del portátil: punto de fuga de todas las capas
+  function measure() {
+    const r = stage.getBoundingClientRect(); if (!r.width) return;
+    const k = r.width / stage.offsetWidth, w = lid.offsetWidth, h = lid.offsetHeight, ox = lid.offsetLeft + w / 2, oy = lid.offsetTop + h * .37;
+    const p = text.parentElement.getBoundingClientRect(), v = scene.el.getBoundingClientRect(), x = r.left + ox * k, y = r.top + oy * k;
+    stage.style.setProperty('--ox', ox + 'px'); stage.style.setProperty('--oy', oy + 'px');
+    text.style.transformOrigin = `${(x - p.left) / k}px ${(y - p.top) / k}px`;
+    dx = (innerWidth / 2 - x) / k; dy = (v.top + v.height / 2 - y) / k;
+    S = clamp(Math.max(innerWidth / (w * .775 * k), v.height / (h * .629 * k)) * .75, 1.8, BIG);
+  }
+  // warm: portada en reposo bajo el velo, para que Chrome la dibuje antes de mover la cámara
+  function render(warm) {
+    const x = warm ? 0 : cam.x, c = 1 - Math.pow(S, -x), q = c / (1 - 1 / S), amp = FINE ? 22 : 15;
     layers.forEach(L => {
-      L.x.t = ptr.x * 22 * L.d; L.y.t = ptr.y * 16 * L.d + (REDUCED ? 0 : Math.sin(t * .7 + L.ph) * 5 * L.d);
-      L.x.step(dt); L.y.step(dt);
-      L.el.style.transform = `translate3d(${L.x.x.toFixed(2)}px,${L.y.x.toFixed(2)}px,0) rotate(${L.rot}deg)`;
+      const s = L.z - c < L.z / BIG ? BIG : L.z / (L.z - c), m = q / S * s / L.z;
+      L.el.style.opacity = L.z < 1 ? clamp((BIG - s) / 1.4, 0, 1) : '';
+      L.el.style.transform = `translate3d(${(px.x * amp * L.d + dx * m).toFixed(2)}px,${(py.x * amp * .7 * L.d + dy * m).toFixed(2)}px,0) scale(${s.toFixed(4)})`;
     });
+    $('heroHint').style.opacity = clamp(1 - x * 5, 0, 1);
+    $('termBody').style.opacity = clamp(1 - (x - .07) / .28, 0, 1);
+    $('lapSplash').style.opacity = clamp((x - .17) / .2, 0, 1);
+    $('lapWipe').style.opacity = warm ? .99 : clamp((x - .62) / .38, 0, 1);  // el color de la pantalla acaba cubriéndolo todo
+  }
+  const rest = s => Math.abs(s.x - s.t) < .001 && Math.abs(s.v) < .004;
+  // Solo dibuja mientras algo se mueve
+  const loop = makeLoop(dt => {
+    if (tween) { tween.t0 ||= performance.now(); const t = clamp((performance.now() - tween.t0) / tween.ms, 0, 1); cam.x = cam.t = tween.a + (tween.b - tween.a) * tween.fn(t); cam.v = 0; if (t === 1) tween = null; }
+    else cam.step(dt);
+    px.step(dt); py.step(dt); render();
+    if (!tween && rest(px) && rest(py) && rest(cam)) loop.stop();
   });
-  layers.forEach(L => { L.el.style.transform = `rotate(${L.rot}deg)`; });
+  const wake = () => { if (scenes[cur] === scene || tween) loop.start(); };
+  const look = (x, y) => { x = clamp(x, -1, 1); y = clamp(y, -1, 1); if (Math.abs(x - px.t) + Math.abs(y - py.t) < .012) return; px.t = x; py.t = y; if (!warming) wake(); };
+  // La cámara avanza entre las capas hasta la pantalla (1) o vuelve (0). Devuelve los ms que tarda.
+  // t0 se fija en el primer fotograma: preparar la otra escena no le roba recorrido
+  let warming = 0;
+  function dive(to) {
+    clearTimeout(warming); warming = 0; measure();
+    const a = to ? cam.x : 1;
+    tween = {a, b: to, t0: 0, ms: to ? 620 * (1 - a) : 800, fn: !to ? t => 1 - Math.pow(1 - t, 3) : a > .04 ? t => t * (1.4 - .4 * t) : t => t * t * (2 - t)};
+    if (to) loop.start();
+    else { loop.stop(); render(true); warming = setTimeout(() => { warming = 0; loop.start(); }, 230); }
+    return tween.ms;
+  }
+  new ResizeObserver(() => { measure(); if (!tween) render(); }).observe(stage);
+  if (FINE) addEventListener('pointermove', e => look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), {passive: true});
+  if (!REDUCED) {
+    // Con el dedo: las capas siguen el gesto y la cámara empieza a entrar antes de soltar
+    let t0 = null;
+    scene.el.addEventListener('touchstart', e => { const t = e.touches[0]; t0 = {x: t.clientX, y: t.clientY, edge: !canScroll(scene.inner, 1)}; }, {passive: true});
+    scene.el.addEventListener('touchmove', e => { if (!t0 || busy) return; const t = e.touches[0], up = t0.y - t.clientY; look((t.clientX - t0.x) / innerWidth * 2, -up / innerHeight * 2); cam.t = t0.edge ? clamp(up / innerHeight, 0, 1) * .6 : 0; wake(); }, {passive: true});
+    ['touchend', 'touchcancel'].forEach(n => scene.el.addEventListener(n, () => { t0 = null; px.t = py.t = cam.t = 0; wake(); }, {passive: true}));
+    // Al inclinar el teléfono (el iPhone no avisa sin pedir permiso: ahí queda el gesto con el dedo)
+    if (!FINE) {
+      let g0 = null, b0 = 0;
+      addEventListener('deviceorientation', e => {
+        if (e.gamma === null || t0 || scenes[cur] !== scene) return;
+        if (g0 === null) { g0 = e.gamma; b0 = e.beta; }
+        g0 += (e.gamma - g0) * .01; b0 += (e.beta - b0) * .01;  // se adapta a cómo se sostiene el teléfono
+        look((e.gamma - g0) / 16, (e.beta - b0) / 16);
+      }, {passive: true});
+    }
+  }
+
+  // Teclado del portátil: cada tecla se ilumina con lo que se escribe
+  const deck = $('lapDeck'), keys = {};
+  {
+    const half = y => 250 + (y - 332) / 92 * 58, quad = (a, b, y0, y1) => `M${(320 + a * half(y0)).toFixed(1)} ${y0.toFixed(1)}L${(320 + b * half(y0)).toFixed(1)} ${y0.toFixed(1)} ${(320 + b * half(y1)).toFixed(1)} ${y1.toFixed(1)} ${(320 + a * half(y1)).toFixed(1)} ${y1.toFixed(1)}Z`;
+    const ROWS = ['esc f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 del', '| 1 2 3 4 5 6 7 8 9 0 - ¿ back:1.8', 'tab:1.5 q w e r t y u i o p ´ + enter:1.4', 'caps:1.8 a s d f g h j k l ñ { }:2', 'shift:2.2 z x c v b n m , . _ shift2:2.6', 'fn ctrl win alt space:5.6 altgr c2 left up right'];
+    let y = 341, out = '';
+    ROWS.forEach((row, i) => {
+      const ks = row.split(' ').map(k => k.split(':')), u = 1.8 / ks.reduce((n, k) => n + +(k[1] || 1), 0), h = i ? 7.6 + i * .5 : 5.5; let x = -.9;
+      ks.forEach(([k, w = 1]) => { out += `<path data-k="${k}" d="${quad(x + .005, x + u * w - .005, y, y + h)}"/>`; x += u * w; });
+      y += h + 1.5;
+    });
+    deck.innerHTML = `<defs><linearGradient id="lpDeck" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lp-1)"/><stop offset="1" style="stop-color:var(--lp-2)"/></linearGradient><linearGradient id="lpHinge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E7284"/><stop offset=".35" stop-color="#E2EAF0"/><stop offset="1" stop-color="#33475A"/></linearGradient></defs>
+      <rect x="66" y="319" width="508" height="15" rx="4" fill="#0A1420"/><rect x="96" y="318" width="86" height="15" rx="6" fill="url(#lpHinge)"/><rect x="458" y="318" width="86" height="15" rx="6" fill="url(#lpHinge)"/>
+      <path d="M70 332H570L628 424H12Z" fill="url(#lpDeck)"/><path d="M70 332.8H570" style="stroke:var(--lp-rim)" stroke-width="1.4"/>
+      <path class="well" d="${quad(-.92, .92, 339, y + .8)}"/><g class="keys">${out}</g>
+      <path class="pad" d="${quad(-.27, .27, y + 4, 420)}"/>
+      <path d="M12 424H628V430Q628 442 614 442H26Q12 442 12 430Z" style="fill:var(--lp-2)"/><path d="M12 424.7H628" style="stroke:var(--lp-rim)" stroke-width="1.4"/><path d="M272 424H368L362 430H278Z" fill="#0A1420" opacity=".6"/>`;
+    deck.querySelectorAll('[data-k]').forEach(k => { keys[k.dataset.k] = k; });
+  }
+  const press = ch => { const k = keys[{' ': 'space', '"': '2', '✓': 'enter', '◐': 'enter', '$': '4'}[ch] || String(ch ?? '').toLowerCase()]; if (!k || REDUCED) return; k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 130); };
+  // La tapa se abre, se ve el símbolo y arranca la terminal
+  function openLid(delay) {
+    if (REDUCED) return;
+    lid.animate([{transform: 'scaleY(.02)'}, {transform: 'none'}], {duration: 900, delay, easing: EASE_OUT, fill: 'backwards'});
+    $('lapSplash').animate([{opacity: 0, transform: 'scale(.8)'}, {opacity: 1, transform: 'none', offset: .25}, {opacity: 1, transform: 'none', offset: .75}, {opacity: 0, transform: 'scale(.5) translate(-60%,-60%)'}], {duration: 1300, delay: delay + 350, easing: 'ease-in-out', fill: 'backwards'});
+  }
+  document.querySelectorAll('[data-proj]').forEach(b => b.addEventListener('click', () => { window.pfShow?.(b.dataset.proj); go('portafolio'); }));
 
   // Terminal
   const out = $('termOut'), input = $('termIn');
@@ -257,13 +355,13 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     let li = 0, ci = 0; lines.length = 0;
     const tickType = () => {
       if (userTook || li >= INTRO.length) return;
-      const [c, s] = INTRO[li]; ci++;
+      const [c, s] = INTRO[li]; ci++; if (li !== 1 && li !== 2) press(s[ci - 1]);
       const partial = `<span class="${c}">${esc(s.slice(0, ci))}</span>`;
       if (ci === 1) lines.push(partial); else lines[lines.length - 1] = partial;
       out.innerHTML = lines.join('\n');
       if (ci >= s.length) { li++; ci = 0; introTimer = setTimeout(tickType, 260); } else introTimer = setTimeout(tickType, 34);
     };
-    introTimer = setTimeout(tickType, document.documentElement.classList.contains('is-boot') ? 1500 : 450);
+    introTimer = setTimeout(tickType, document.documentElement.classList.contains('is-boot') ? 2300 : 1400);
   }
   const CMDS = {
     ayuda: () => { print('<span class="dim">comandos:</span> portafolio · servicios · planes · nosotros · proceso · contacto · proyectos · tema · limpiar'); },
@@ -290,21 +388,24 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     print(`<span class="p">$</span> ${esc(cmd)}`);
     (CMDS[cmd] || (() => print(`<span class="warn">comando no encontrado: ${esc(cmd)}</span> · escribe <span class="p">ayuda</span>`)))();
   }
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(input.value); input.value = ''; } });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); press('enter'); run(input.value); input.value = ''; } });
+  input.addEventListener('input', e => press((e.data || '').slice(-1)));
   $('termCard').addEventListener('click', () => input.focus({preventScroll: true}));
   document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.cmd === 'ayuda') { input.focus({preventScroll: true}); }
     // escribe el comando letra por letra y lo ejecuta
     const c = b.dataset.cmd; let i = 0; input.value = '';
     if (REDUCED) return run(c);
-    const typeIt = () => { input.value = c.slice(0, ++i); if (i < c.length) setTimeout(typeIt, 55); else setTimeout(() => { run(c); input.value = ''; }, 180); };
+    const typeIt = () => { press(c[i]); input.value = c.slice(0, ++i); if (i < c.length) setTimeout(typeIt, 55); else setTimeout(() => { run(c); input.value = ''; }, 180); };
     typeIt();
   }));
   playIntro();
-  const kpis = [...document.querySelectorAll('#stage .kpis b')].map(b => [b, +b.textContent]);
-  const countKpis = () => kpis.forEach(([b, n], i) => countUp(b, n, 1300, 500 + i * 120));
-  byHash('inicio').enter = () => { if (FINE || !REDUCED) loop.start(); countKpis(); };
-  byHash('inicio').leave = () => loop.stop();
+  scene.enter = fromScreen => {
+    if (fromScreen) return dive(0);
+    tween = null; cam.x = cam.t = cam.v = 0; measure(); render();
+    openLid(document.documentElement.classList.contains('is-boot') ? 900 : 250);
+  };
+  scene.leave = intoScreen => intoScreen ? dive(1) : loop.stop();
 }
 
 /* ═══ 2 · Servicios: selector que recompone la escena ═══ */
@@ -353,116 +454,79 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
   byHash('servicios').leave = () => cancelAnimationFrame(raf);
 }
 
-/* ═══ 3 · Portafolio: arco con filtros ═══ */
+/* ═══ 3 · Portafolio: carrusel nativo con tres capas por proyecto ═══ */
 const P = window.PROJECTS || [];
 {
-  const arc = $('arc');
+  const track = $('pjTrack');
   const CATS = [['all', 'Todos'], ['gestion', 'Gestión'], ['tiendas', 'Tiendas'], ['apps', 'Apps'], ['webs', 'Webs']];
   $('filters').innerHTML = CATS.map(([k, l]) => `<button aria-pressed="${k === 'all'}" data-k="${k}">${l}<sup>${k === 'all' ? P.length : P.filter(p => p.k === k).length}</sup></button>`).join('');
-  const spark = (i, c) => { let d = 'M0 ' + (60 - Math.abs(Math.sin(i)) * 20).toFixed(1); for (let k = 1; k <= 10; k++) d += ` L${k * 30} ${(66 - (Math.abs(Math.sin(k * .9 + i)) * 34 + k * 3)).toFixed(1)}`;
-    return `<svg class="spark" viewBox="0 0 300 84" preserveAspectRatio="none"><defs><linearGradient id="pg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L300 84 L0 84Z" fill="url(#pg${i})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/></svg>`; };
-  const cardHTML = (p, i) => { const n = k => (i + 3) * (k + 2) * 7 + k * 113;
-    return `<div class="glowc"></div><div class="card"><div class="winbar"><i></i><i></i><i></i><span>${p.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.app</span></div><div class="app" style="--c:${p.color}"><div class="app-side"><div class="logo"></div><span class="on"></span><span></span><span></span><span></span></div><div class="app-main"><div class="app-title">${p.name}</div><div class="app-sub">${p.cat} · panel principal</div><div class="kpis"><div><small>Hoy</small><b>${n(0)}<em>▲4%</em></b></div><div><small>Semana</small><b>${n(1)}</b></div><div><small>Total</small><b>${n(2)}</b></div></div>${spark(i, p.color)}</div></div></div>`; };
-  const all = P.map((p, i) => { const el = document.createElement('div'); el.className = 'pcard'; el.style.setProperty('--pc', p.color); el.innerHTML = cardHTML(p, i); el.p = p; return el; });
-  let list = all.slice();
-  const pos = new Spring(0, 52, 13.5), hx = new Spring(0, 80, 14), hy = new Spring(0, 80, 14);
-  let startIdx = 0, cw = 420, R = 540, active = -1, dragging = false, lastX = 0, lastT = 0, vel = 0, moved = 0, lastUse = performance.now(), hovered = false;
-  const ptr = {x: 0, y: 0};
-  let cardK = 1, boost = .3, lastKey = '';  // tarjetas más pequeñas si el carrusel es bajo (laptops); boost: cuánto crece la del frente
-  function size() { const w = arc.clientWidth; cw = Math.min(420, w * .74); R = Math.min(540, w * .5); cardK = clamp(arc.clientHeight / 372, .6, 1.08); boost = w < 720 ? .06 : .3; lastKey = ''; arc.style.setProperty('--cw', cw + 'px'); }
-  new ResizeObserver(size).observe(arc); size();
+  const r = (x, y, w, h, c = 'n', rx = 5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${c}"/>`, o = (x, y, R, c = 'c') => `<circle cx="${x}" cy="${y}" r="${R}" class="${c}"/>`, p = (d, c = 's') => `<path d="${d}" class="${c}"/>`;
+  const rep = (n, f) => Array.from({length: n}, (_, i) => f(i)).join('');
+  // Ventana: esquema de la interfaz según el tipo, sin cifras
+  const WIN = {
+    gestion: r(0, 0, 84, 260, 'b', 0) + r(18, 20, 30, 30, 'c', 8) + r(18, 68, 48, 9, 'c') + rep(4, i => r(18, 90 + i * 22, 48, 9)) + r(106, 24, 130, 14) + r(306, 20, 74, 22, 'c', 11) + rep(6, i => r(106, 62 + i * 30, 274, 20, 'b') + r(114, 68 + i * 30, 70 + i * 23 % 50, 8) + r(318, 68 + i * 30, 50, 8, i % 3 ? 'n' : 'c2')),
+    tiendas: r(20, 20, 90, 14, 'c') + rep(3, i => r(250 + i * 46, 22, 34, 9)) + rep(6, i => r(20 + i % 3 * 124, 54 + (i / 3 | 0) * 104, 112, 70, i % 4 ? 'b' : 'c2', 10) + r(20 + i % 3 * 124, 131 + (i / 3 | 0) * 104, 66, 8)),
+    apps: r(14, 18, 40, 190, 'b', 12) + rep(5, i => o(34, 40 + i * 34, 9, i ? 'n' : 'c')) + rep(40, i => o(84 + i % 10 * 32, 34 + (i / 10 | 0) * 48, 2, 'n')) + r(110, 50, 120, 84, 'c2', 14) + r(196, 98, 130, 90, 'b', 14),
+    webs: r(0, 0, 400, 150, 'c2', 0) + r(28, 40, 190, 18, 'c') + r(28, 68, 140, 12) + r(28, 98, 82, 26, 'c', 13) + rep(3, i => r(28 + i * 120, 172, 104, 60, 'b', 10)),
+  };
+  // Detalle que sale de la ventana: lo que hace cada sistema
+  const ART = {
+    'ID Contable': r(24, 22, 152, 16, 'c') + p('M100 50V122', 'l') + rep(4, i => r(24, 54 + i * 17, 60 - i * 9, 8) + r(116, 54 + i * 17, 34 + i * 8, 8, i > 2 ? 'c' : 'n')) + p('M24 128H176', 's'),
+    Carnets: r(22, 24, 156, 102, 'b', 12) + r(36, 42, 46, 58, 'c2', 8) + o(59, 62, 11) + p('M41 100C41 80 77 80 77 100Z', 'c') + r(94, 46, 66, 9) + r(94, 64, 48, 9) + r(94, 82, 58, 9) + p('M14 112H186'),
+    Asistencia: rep(20, i => r(26 + i % 5 * 31, 24 + (i / 5 | 0) * 27, 24, 20, [3, 8, 19].includes(i) ? 'n' : i % 7 === 4 ? 'c' : 'c2')),
+    'Consultas Cosechas': p('M64 92C66 60 88 36 122 26C116 52 118 70 128 88') + p('M122 26C142 18 164 24 172 38C152 46 132 42 122 26Z', 'c2') + o(62, 104, 25) + o(130, 104, 25),
+    STRIDE: p('M30 92C28 74 34 58 46 54L78 50C92 68 112 76 140 80C162 83 174 90 174 106H30Z', 'c') + r(26, 108, 152, 13, 'n', 6) + p('M88 60 100 52M100 69 112 60M113 75 124 67', 'l'),
+    'Eternal Garden': rep(6, i => `<ellipse cx="100" cy="44" rx="15" ry="25" class="${i % 2 ? 'c2' : 'c'}" transform="rotate(${i * 60} 100 72)"/>`) + o(100, 72, 13, 'b') + rep(4, i => o(58 + i * 28, 132, 7, ['c', 'c2', 'n', 'b'][i])),
+    Prisma: ['#4F86E8', '#3EE6C4', '#FFB547', '#F95A8A', '#9B6BFF'].map((f, i) => `<rect x="84" y="22" width="32" height="102" rx="8" fill="${f}" transform="rotate(${i * 22 - 44} 100 124)"/>`).join('') + o(100, 112, 5, 'b'),
+    Kinetic: p('M100 24 146 50 100 76 54 50Z', 'c') + p('M54 50 100 76V128L54 102Z', 'c2') + p('M146 50 100 76V128L146 102Z', 'n') + p('M20 118H40L54 102M146 102 160 118H180', 'l') + o(20, 118, 6) + o(180, 118, 6),
+    'Gestor de Ventas': r(40, 22, 120, 84, 'c', 6) + r(48, 30, 49, 68, 'b', 2) + r(103, 30, 49, 68, 'b', 2) + p('M58 84 84 46M114 84 140 46', 'l') + p('M40 124H160M40 116V132M160 116V132'),
+    Inventario: `<circle cx="74" cy="66" r="31" class="s" style="stroke-width:14;stroke-linecap:butt;stroke-dasharray:12.17 12.17"/><circle cx="74" cy="66" r="21" class="s" style="stroke-width:12"/>` + r(112, 78, 56, 46, 'c2', 6) + r(134, 78, 12, 18, 'c', 2) + r(28, 118, 76, 7) + r(124, 48, 44, 24, 'n', 6),
+    'fly_vision.cl': p('M62 44 138 106M138 44 62 106') + rep(4, i => `<circle cx="${i % 2 ? 144 : 56}" cy="${i > 1 ? 110 : 40}" r="21" class="s"/>`) + r(80, 56, 40, 38, 'n', 12) + o(100, 75, 10),
+    SIGEDUAL: p('M100 52V74M50 96V74H150V96', 'l') + r(72, 24, 56, 30, 'c', 9) + r(24, 96, 52, 30, 'c2', 9) + r(124, 96, 52, 30, 'c2', 9) + r(84, 35, 32, 8, 'b') + r(36, 107, 28, 8) + r(136, 107, 28, 8),
+    'LF Acceso Style': p('M74 28 36 46 48 76 62 70V126H138V70L152 76 164 46 126 28C120 44 80 44 74 28Z', 'c') + r(88, 74, 24, 24, 'b', 6),
+  };
   const ST = {live: ['st-live', 'En producción'], beta: ['st-beta', 'Beta'], dev: ['st-dev', 'En desarrollo']};
-  let swapT;
-  function info(i, instant) {
-    const p = list[i].p;
-    const apply = () => {
-      const [cls, txt] = ST[p.status];
-      $('pStatus').className = 'p-status ' + cls; $('pStatusTxt').textContent = txt;
-      $('pName').textContent = p.name; $('pDesc').textContent = p.desc;
-      $('pStack').textContent = p.cat + ' · ' + p.stack.join(' · ');
-      $('pIdx').textContent = String(i + 1).padStart(2, '0'); $('pTot').textContent = list.length;
-      const L = $('pLinks'); L.textContent = '';
-      if (p.url) { const a = document.createElement('a'); a.className = 'btn btn-primary'; a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = 'Ver en vivo <span class="arr">↗</span>'; L.append(a); }
-      else { const s = document.createElement('span'); s.className = 'btn btn-ghost'; s.textContent = 'Próximamente'; L.append(s); }
-      if (p.repo) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = p.repo; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Código'; L.append(a); }
-      $('pGlow').style.setProperty('--pc', p.color);
-      arc.style.setProperty('--pc', p.color);
-      $('pSwap').classList.remove('out');
-    };
-    clearTimeout(swapT);
-    if (instant || REDUCED) return apply();
-    $('pSwap').classList.add('out'); swapT = setTimeout(apply, 200);
+  const e = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), btn = (u, k, t) => `<a class="btn btn-${k}" href="${e(u)}" target="_blank" rel="noopener">${t}</a>`;
+  const all = P.map(q => {
+    const el = document.createElement('article'), [cls, txt] = ST[q.status];
+    el.className = 'pj'; el.style.setProperty('--c', q.color); el.setAttribute('role', 'group'); el.p = q;
+    el.innerHTML = `<div class="pj-stage" aria-hidden="true">
+        <div class="pj-far"><b></b><svg viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="66" rx="54" ry="25" transform="rotate(-7 50 66)" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="pj-win"><div class="winbar"><i></i><i></i><i></i><span>${q.url ? e(q.url.replace(/^https?:\/\/(www\.)?|\/$/g, '')) : e(q.name)}</span></div><svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMin slice">${WIN[q.k] || WIN.gestion}</svg></div>
+        ${ART[q.name] ? `<svg class="pj-art" viewBox="0 0 200 150">${ART[q.name]}</svg>` : ''}
+      </div>
+      <div class="pj-info"><span class="p-status ${cls}"><i></i>${txt}</span><h3 class="p-name">${e(q.name)}</h3><p class="p-desc">${e(q.desc)}</p><div class="p-stack">${e([q.cat, ...q.stack].join(' · '))}</div>
+        <div class="p-links">${q.url ? btn(q.url, 'primary', 'Ver en vivo <span class="arr">↗</span>') : '<span class="btn btn-ghost">Próximamente</span>'}${q.repo ? btn(q.repo, 'ghost', 'Código') : ''}</div></div>`;
+    return el;
+  });
+  track.append(...all);
+  let list = all, at = 0;
+  function mark(i) {
+    at = i; $('pIdx').textContent = String(i + 1).padStart(2, '0'); $('pTot').textContent = list.length; $('pName').textContent = '· ' + list[i].p.name;
+    $('prevBtn').disabled = i === 0; $('nextBtn').disabled = i === list.length - 1;
   }
-  const N = () => list.length;
-  window.pfState = () => { const p = list[wrapIdx(pos.x)]?.p; return p ? {color: p.color, spin: wrapIdx(pos.x) * 14} : {}; };
-  const wrapIdx = v => ((Math.round(v) % N()) + N()) % N();
-  const step = d => { pos.t = Math.round(pos.t) + d; lastUse = performance.now(); };
-  function layout() {
-    const n = N(), c = pos.x;
-    list.forEach((el, j) => {
-      let d = j - c; d = ((d % n) + n) % n; if (d > n / 2) d -= n;
-      const a = Math.abs(d);
-      if (a > 3.4) { el.style.visibility = 'hidden'; return; }
-      el.style.visibility = 'visible';
-      // la tarjeta del frente crece; las demás se achican y se acercan para rellenar
-      const sgn = Math.sign(d), near = Math.min(a, 1), far = Math.max(0, a - 1);
-      const x = sgn * (near * R * .66 + far * R * .36), z = -(near * 170 + far * 120);
-      const sc = (1 + boost * Math.max(0, 1 - a)) * (1 - Math.min(a, 3) * .07) * cardK;
-      const front = a < .5, tx = front ? hx.x : 0, ty = front ? hy.x : 0;
-      el.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * 14).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${(clamp(-d * 24, -56, 56) + tx).toFixed(2)}deg) rotateX(${ty.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
-      el.style.opacity = clamp(1 - Math.max(0, a - 1.8) * .75, 0, 1).toFixed(3);
-      el.style.setProperty('--dim', (Math.min(a, 2.5) * .22).toFixed(3));  // capa de niebla (más barata que filter)
-      el.style.zIndex = String(100 - Math.round(a * 10));
-      el.classList.toggle('front', front);
-    });
-    const i = wrapIdx(c);
-    if (i !== active) { const first = active === -1; active = i; info(i, first); }
+  function show(i, smooth = !REDUCED) {
+    i = clamp(i, 0, list.length - 1); const el = list[i]; mark(i);
+    track.scrollTo({left: el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'instant'});
   }
   function setFilter(k) {
     document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
-    list.forEach(el => el.remove());
-    list = k === 'all' ? all.slice() : all.filter(el => el.p.k === k);
-    pos.x = pos.t = 0; pos.v = 0; active = -1;
-    list.forEach((el, j) => { arc.append(el); const c = el.querySelector('.card'); c.getAnimations().forEach(a => a.cancel());
-      c.animate([{transform: 'translateY(40px) scale(.96)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: REDUCED ? 150 : 800, delay: REDUCED ? 0 : Math.min(j, 4) * 70, easing: EASE_OUT, fill: 'backwards'}); });
-    layout();
+    list = k === 'all' ? all : all.filter(el => el.p.k === k);
+    all.forEach(el => { el.hidden = !list.includes(el); });
+    list.forEach((el, i) => { el.querySelector('.pj-far b').textContent = String(i + 1).padStart(2, '0'); el.setAttribute('aria-label', `${el.p.name}, ${i + 1} de ${list.length}`); });
+    show(0, false);
+    if (!REDUCED) track.animate([{opacity: 0, translate: '40px 0'}, {opacity: 1, translate: '0 0'}], {duration: 520, easing: EASE_OUT});
   }
-  $('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setFilter(b.dataset.k); lastUse = performance.now(); } });
-  $('prevBtn').onclick = () => step(-1);
-  $('nextBtn').onclick = () => step(1);
-  arc.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); } });
-  arc.addEventListener('pointerenter', () => hovered = true);
-  arc.addEventListener('pointerleave', () => { hovered = false; ptr.x = ptr.y = 0; });
-  arc.addEventListener('pointermove', e => {
-    const r = arc.getBoundingClientRect(); ptr.x = (e.clientX - r.left) / r.width * 2 - 1; ptr.y = (e.clientY - r.top) / r.height * 2 - 1;
-    if (!dragging) return;
-    const now = performance.now(), dx = e.clientX - lastX; moved += Math.abs(dx);
-    pos.t -= dx / (cw * .85); pos.x = pos.t; pos.v = 0;
-    vel = -dx / (cw * .85) / Math.max(.001, (now - lastT) / 1000); lastX = e.clientX; lastT = now;
-  });
-  arc.addEventListener('pointerdown', e => { if (e.button) return; dragging = true; startIdx = Math.round(pos.t); lastX = e.clientX; lastT = performance.now(); moved = 0; vel = 0; arc.setPointerCapture(e.pointerId); lastUse = performance.now(); });
-  const end = e => {
-    if (!dragging) return; dragging = false; lastUse = performance.now();
-    if (moved < 6) {
-      const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pcard');
-      if (c) { const j = list.indexOf(c), n = N(); let d = j - wrapIdx(pos.t); if (d > n / 2) d -= n; if (d < -n / 2) d += n; if (d) step(Math.sign(d)); }  // tocar una tarjeta lateral avanza de a una
-      return;
-    }
-    // un deslizamiento avanza o retrocede exactamente una tarjeta (sin saltarse ninguna)
-    const dirn = Math.abs(pos.t - startIdx) > .15 ? Math.sign(pos.t - startIdx) : Math.abs(vel) > .8 ? Math.sign(vel) : 0;
-    pos.t = startIdx + dirn; pos.v = clamp(vel * .3, -3, 3); lastUse = performance.now();
-  };
-  arc.addEventListener('pointerup', end); arc.addEventListener('pointercancel', end);
-  const loop = makeLoop(dt => {
-    if (!REDUCED && !dragging && !hovered && N() > 1 && performance.now() - lastUse > 7000) step(1);
-    if (!dragging) pos.step(dt);
-    hx.t = hovered && FINE ? ptr.x * 7 : 0; hy.t = hovered && FINE ? -ptr.y * 5 : 0; hx.step(dt); hy.step(dt);
-    const key = pos.x.toFixed(4) + '|' + hx.x.toFixed(3) + '|' + hy.x.toFixed(3);
-    if (key !== lastKey) { lastKey = key; layout(); }  // en reposo no se redibuja
-  });
+  const seen = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) mark(list.indexOf(x.target)); }), {root: track, threshold: .6});
+  all.forEach(el => seen.observe(el));
   setFilter('all');
-  byHash('portafolio').enter = () => { lastUse = performance.now(); size(); loop.start(); };
-  byHash('portafolio').leave = () => loop.stop();
+  window.pfShow = name => { setFilter('all'); show(Math.max(0, list.findIndex(el => el.p.name === name)), false); };
+  $('filters').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setFilter(b.dataset.k); });
+  $('prevBtn').onclick = () => show(at - 1);
+  $('nextBtn').onclick = () => show(at + 1);
+  track.addEventListener('keydown', ev => { const d = {ArrowLeft: -1, ArrowRight: 1}[ev.key]; if (d) { ev.preventDefault(); show(at + d); } });
+  track.addEventListener('click', ev => { const i = list.indexOf(ev.target.closest('.pj')); if (i >= 0 && i !== at) { ev.preventDefault(); show(i); } });  // tocar el proyecto que asoma lo trae al centro
+  byHash('portafolio').enter = () => show(at, false);
 }
 
 /* ═══ 4 · Proceso: línea de tiempo arrastrable ═══ */
@@ -779,7 +843,7 @@ function swapIn(el, dir) {
 {
   const start = fromHash();
   if (start > 0) { scenes[0].el.hidden = true; scenes[0].el.classList.remove('active'); scenes[start].el.hidden = false; scenes[start].el.classList.add('active'); cur = start; }
-  fitScene(scenes[cur]); updateChrome(); window.setBackdrop(scenes[cur].hash === 'portafolio' ? window.pfState?.() : {}); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
+  fitScene(scenes[cur]); updateChrome(); window.setBackdrop(); scenes[cur].lenis?.resize(); scenes[cur].lenis?.start(); scenes[cur].enter();
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitScene(scenes[cur]); scenes[cur].lenis?.resize(); }, 150); });
   // Arranque de la app instalada: la pantalla de carga se transforma en la página
   const boot = $('boot'), booting = document.documentElement.classList.contains('is-boot');

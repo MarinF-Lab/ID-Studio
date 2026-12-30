@@ -15,9 +15,9 @@ emoji como iconos, tarjetas idénticas en fila, scroll infinito.
 
 | # | Escena | Interacción |
 |---|---|---|
-| 1 | Inicio | Capas con parallax (cursor) + **terminal interactiva** (`ayuda`, `servicios`, `portafolio`, `proceso`, `contacto`, `proyectos`, `limpiar`) |
+| 1 | Inicio | Portátil plano por capas (globo, ventanas de SIGEDUAL e ID Contable, tapa, teclado, etiquetas) con parallax de cursor, dedo o inclinación, y la **terminal interactiva** en su pantalla (`ayuda`, `servicios`, `portafolio`, `proceso`, `contacto`, `proyectos`, `limpiar`). Entre Inicio y Portafolio la cámara entra en la pantalla y sale de ella |
 | 2 | Servicios | **Selector** que desarma y recompone la escena de la derecha; "Cotizar esto" preselecciona el formulario |
-| 3 | Portafolio | **Arco** de tarjetas arrastrable con inercia + **filtros** por categoría. Datos en `projects.js` |
+| 3 | Portafolio | **Un proyecto cada vez** en un carrusel con desplazamiento nativo + **filtros** por categoría. Cada proyecto tiene tres capas planas (número y órbita, ventana, detalle de lo que hace) que se separan al deslizar, movidas por CSS (`view-timeline`) y sin JavaScript por fotograma. Las ventanas no llevan cifras inventadas y muestran la dirección real. Datos en `projects.js`; el dibujo de cada proyecto, en `ART` (`script.js`) |
 | 4 | Proceso | **Línea de tiempo arrastrable** (4 etapas); los entregables se desplazan según su profundidad |
 | 5 | Contacto | **Formulario por pasos** (tipo → plazo → datos → resumen) |
 

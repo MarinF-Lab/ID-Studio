@@ -6,7 +6,7 @@
   <title>ID Studio — Technology Services</title>
   <meta name="description" content="ID Studio — Technology Services: diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.">
   <meta name="theme-color" content="#121F30">
-  <meta name="app-version" content="22cfa54cadf0">
+  <meta name="app-version" content="c4d4cf5cb220">
   <script>(()=>{let t;try{t=localStorage.getItem('ids-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;try{var nv=performance.getEntriesByType('navigation')[0];if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&(!nv||nv.type!=='reload'))document.documentElement.classList.add('is-boot')}catch(e){}if(t==='light')document.querySelector('meta[name=theme-color]').content='#D9DDE2'})()</script>
   <link rel="canonical" href="https://id-studio-53f5a.web.app/">
   <meta property="og:type" content="website">
@@ -33,7 +33,7 @@
   <link rel="manifest" href="site.webmanifest?v=b8d542bb">
   <link rel="preload" href="assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=6b4a6db77f">
+  <link rel="stylesheet" href="styles.css?v=e677b7c3b5">
 </head>
 <body data-firebase="firebase.js?v=731d751291">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="idMark" viewBox="0 0 240 240"><g><circle cx="120" cy="120" r="104" style="fill:var(--m-glow)" opacity=".55"/><g fill="none" style="stroke:var(--m-lines)" stroke-width="3"><ellipse cx="120" cy="33" rx="57" ry="16"/><ellipse cx="120" cy="69" rx="95" ry="21"/><ellipse cx="120" cy="120" rx="109" ry="27"/><ellipse cx="120" cy="171" rx="95" ry="21"/><ellipse cx="120" cy="207" rx="57" ry="16"/><ellipse cx="120" cy="120" rx="66" ry="109"/><line x1="120" y1="11" x2="120" y2="229"/></g><circle cx="120" cy="120" r="110" fill="none" style="stroke:var(--m-outline)" stroke-width="5"/><ellipse cx="131" cy="183" rx="68" ry="7" style="fill:var(--m-shadow)" opacity=".22" transform="rotate(-11 131 183)"/><g transform="translate(57 92) rotate(-11)"><path d="M2 76 H120 L138 88 V92 H-14 V88 Z" style="fill:var(--m-deck)"/><path d="M-14 92 H138 V95 H-14 Z" style="fill:var(--m-edge)"/><rect x="52" y="81" width="22" height="3" rx="1.5" style="fill:var(--m-pad)" opacity=".5"/><rect x="0" y="0" width="122" height="79" rx="7" style="fill:var(--m-body)"/><rect x="6" y="6" width="110" height="66" rx="4" style="fill:var(--m-screen)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6"><line x1="19" y1="18" x2="48" y2="18" style="stroke:var(--m-bars)" opacity=".6"/><polyline points="21,28 33,37.5 21,47" style="stroke:var(--m-chev)"/><line x1="42" y1="45" x2="73" y2="45" style="stroke:var(--m-bars)"/><line x1="22" y1="57" x2="73" y2="57" style="stroke:var(--m-plum)"/></g></g></g></symbol><symbol id="idGlobe" viewBox="0 0 240 240"><g fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"><circle vector-effect="non-scaling-stroke" cx="120" cy="120" r="110"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="33" rx="57" ry="16"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="69" rx="95" ry="21"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="109" ry="27"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="171" rx="95" ry="21"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="207" rx="57" ry="16"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="66" ry="109"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="28" ry="109"/><line vector-effect="non-scaling-stroke" x1="120" y1="10" x2="120" y2="230"/></g></symbol></svg>
@@ -86,7 +86,7 @@
   <div class="glow t" data-z="0"></div>
   <div class="inner"><div class="frame">
     <div class="hero">
-      <div>
+      <div class="hero-text"><div id="heroText">
         <div class="eyebrow t" data-z=".2"><b>&gt;_</b> Technology Services · Chile</div>
         <h1 class="disp t" data-z=".35" aria-label="Porque tu identidad importa.">Porque tu <span class="w idw"><em class="hl">ID<span class="cur">&gt;<i>_</i></span></em>entidad</span> importa.</h1>
         <p class="lead t" data-z=".5"><strong>Diseñado a la medida de tu negocio.</strong> Apps, plataformas y webs que diseñamos en detalle, construimos para durar y mantenemos en producción.</p>
@@ -97,67 +97,48 @@
         <div class="try t" data-z=".7">PRUEBA EN LA TERMINAL:
           <button data-cmd="servicios">servicios</button><button data-cmd="portafolio">portafolio</button><button data-cmd="ayuda">ayuda</button>
         </div>
-      </div>
-      <div class="stage-box t" data-z=".9" data-enter="layers" id="stageBox">
+      </div></div>
+      <!-- Capas planas. data-depth: cuánto se mueve con el cursor o el móvil. data-far: distancia a la cámara al entrar en la pantalla (1 = pantalla, menos = más cerca) -->
+      <div class="stage-box t" data-z=".9" data-enter="layers">
         <div class="stage" id="stage">
-          <div class="layer card l-app2" data-depth=".25" data-rot="-4" aria-hidden="true">
-            <div class="winbar"><i></i><i></i><i></i><span>sigedual.app</span></div>
-            <div class="app app-sm" style="--c:#7C8BFF">
-              <div class="app-side"><div class="logo"></div><span class="on"></span><span></span><span></span></div>
-              <div class="app-main">
-                <div class="app-title">SIGEDUAL</div>
-                <div class="app-sub">Cuentas · planes · invitaciones</div>
-                <div class="kpis"><div><small>Cuentas</small><b>48</b></div><div><small>Planes</small><b>3</b></div><div><small>Invitados</small><b>126</b></div></div>
-                <svg class="spark" viewBox="0 0 300 84" preserveAspectRatio="none"><defs><linearGradient id="sg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C8BFF" stop-opacity=".5"/><stop offset="1" stop-color="#7C8BFF" stop-opacity="0"/></linearGradient></defs><path d="M0 70 L30 66 L60 60 L90 62 L120 50 L150 44 L180 46 L210 34 L240 30 L270 22 L300 16 L300 84 L0 84Z" fill="url(#sg2)"/><path d="M0 70 L30 66 L60 60 L90 62 L120 50 L150 44 L180 46 L210 34 L240 30 L270 22 L300 16" fill="none" stroke="#7C8BFF" stroke-width="2.5"/></svg>
+          <div class="layer" data-depth=".12" data-far="1.7" aria-hidden="true"><div class="box l-globe"><svg viewBox="0 0 240 240"><use href="#idGlobe"/></svg></div></div>
+          <div class="layer" data-depth=".28" data-far="1.3"><div class="box"><button class="peek peek-a" type="button" data-proj="SIGEDUAL" style="--c:#7C8BFF"><span class="winbar"><i></i><i></i><i></i><b>SIGEDUAL</b></span><span class="peek-app" aria-hidden="true"><i></i><i></i><i></i></span></button></div></div>
+          <div class="layer" data-depth=".4" data-far="1.14"><div class="box"><button class="peek peek-b" type="button" data-proj="ID Contable" style="--c:#F95A8A"><span class="winbar"><i></i><i></i><i></i><b>ID Contable</b></span><span class="peek-app" aria-hidden="true"><i></i><i></i><i></i></span></button></div></div>
+          <div class="layer" data-depth=".8" data-far=".8" aria-hidden="true"><div class="box l-orbit"><svg viewBox="0 0 640 450"><path d="M-6 330A326 74 0 0 1 646 330"/><circle cx="60" cy="287" r="5"/><circle cx="604" cy="293" r="5"/></svg></div></div>
+          <div class="layer" data-depth=".52" data-far="1"><div class="box lap" id="lapLid">
+            <svg viewBox="0 0 640 450" aria-hidden="true"><defs><linearGradient id="lpLid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lp-1)"/><stop offset="1" style="stop-color:var(--lp-2)"/></linearGradient></defs><rect x="58" y="4" width="524" height="324" rx="17" fill="url(#lpLid)"/><rect x="58.8" y="4.8" width="522.4" height="322.4" rx="16.2" fill="none" style="stroke:var(--lp-rim)" stroke-width="1.6"/><rect x="65" y="11" width="510" height="306" rx="11" fill="#0A1420"/><circle cx="320" cy="18" r="2.2" fill="#3A5068"/></svg>
+            <div class="lap-screen term" id="termCard">
+              <div class="term-body" id="termBody">
+                <div class="term-out" id="termOut" aria-live="polite"></div>
+                <label class="term-in" for="termIn"><span>$</span><input id="termIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="escribe ayuda y Enter" aria-label="Comando de la terminal"></label>
               </div>
+              <svg class="lap-splash" id="lapSplash" viewBox="0 0 130 70" aria-hidden="true"><path d="M10 8 46 35 10 62" fill="none" stroke="var(--signal)" stroke-width="15"/><rect x="64" y="51" width="50" height="12" fill="#EDF2F7"/></svg>
+              <div class="lap-glare" aria-hidden="true"></div>
             </div>
-          </div>
-          <div class="layer card l-app" data-depth=".45" data-rot="-2" aria-hidden="true">
-            <div class="winbar"><i></i><i></i><i></i><span>idcontable.app</span></div>
-            <div class="app" style="--c:#F95A8A">
-              <div class="app-side"><div class="logo"></div><span class="on"></span><span></span><span></span><span></span></div>
-              <div class="app-main">
-                <div class="app-title">ID Contable</div>
-                <div class="app-sub">SaaS contable · consultas al SII</div>
-                <div class="kpis"><div><small>Empresas</small><b>42</b></div><div><small>Consultas SII</small><b>176</b></div><div><small>Reportes</small><b>310</b></div></div>
-                <svg class="spark" viewBox="0 0 300 84" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F95A8A" stop-opacity=".5"/><stop offset="1" stop-color="#F95A8A" stop-opacity="0"/></linearGradient></defs><path d="M0 62 L30 56 L60 60 L90 44 L120 48 L150 34 L180 38 L210 26 L240 30 L270 16 L300 20 L300 84 L0 84Z" fill="url(#sg)"/><path d="M0 62 L30 56 L60 60 L90 44 L120 48 L150 34 L180 38 L210 26 L240 30 L270 16 L300 20" fill="none" stroke="#F95A8A" stroke-width="2.5"/></svg>
-              </div>
-            </div>
-          </div>
-          <div class="layer card term l-term" data-depth=".75" data-rot="1.5" id="termCard">
-            <div class="winbar"><i></i><i></i><i></i><span>id-studio — zsh</span></div>
-            <div class="term-out" id="termOut" aria-live="polite"></div>
-            <label class="term-in" for="termIn"><span>$</span><input id="termIn" autocomplete="off" spellcheck="false" placeholder="escribe ayuda y presiona Enter" aria-label="Comando de la terminal"></label>
-          </div>
-          <div class="layer l-iso" data-depth="1" data-rot="0" aria-hidden="true"><svg class="mark" viewBox="0 0 240 240"><use href="#idMark"/></svg></div>
-          <div class="layer chip l-c1 beta" data-depth="1.05" data-rot="0" aria-hidden="true"><i></i>id-contable — beta</div>
-          <div class="layer chip l-c2 dev" data-depth=".9" data-rot="-3" aria-hidden="true"><i></i>sigedual — en desarrollo</div>
-          <div class="layer tape l-tape" data-depth="1.25" data-rot="-5" aria-hidden="true">★ HECHO EN CHILE</div>
+          </div></div>
+          <div class="layer" data-depth=".6" data-far=".95" aria-hidden="true"><div class="box lap"><svg viewBox="0 0 640 450" id="lapDeck"></svg></div></div>
+          <div class="layer" data-depth=".8" data-far=".8" aria-hidden="true"><div class="box l-orbit"><svg viewBox="0 0 640 450"><path d="M646 330A326 74 0 0 1 -6 330"/><circle cx="196" cy="398.5" r="6"/><circle cx="560" cy="380" r="4.5"/></svg></div></div>
+          <div class="layer" data-depth="1" data-far=".64"><div class="box"><button class="chip chip-a" type="button" data-proj="STRIDE" style="--c:#FF6B5A"><i></i>STRIDE</button><button class="chip chip-b" type="button" data-proj="Asistencia" style="--c:#2EC27E"><i></i>Asistencia</button></div></div>
+          <div class="layer" data-depth="1.3" data-far=".5" aria-hidden="true"><div class="box"><div class="tape">★ HECHO EN CHILE</div></div></div>
         </div>
       </div>
+      <p class="hero-hint" id="heroHint" aria-hidden="true"><i>↓</i> Desliza para entrar</p>
     </div>
   </div></div>
+  <div class="lap-wipe" id="lapWipe" aria-hidden="true"></div>
 </section>
 
 <!-- 2 · PORTAFOLIO -->
 <section class="scene" id="s-portafolio" data-name="Portafolio" data-hash="portafolio" aria-label="Portafolio" hidden>
-  <div class="glow t" data-z="0" id="pGlow"></div>
   <div class="inner"><div class="frame">
-    <div class="sec-head t" data-z=".2" style="margin-bottom:6px">
+    <div class="sec-head t" data-z=".2">
       <div><div class="eyebrow">Portafolio</div><h2 class="disp">Sistemas <em class="hl">en órbita</em>.</h2></div>
       <div class="filters" id="filters" role="group" aria-label="Filtrar proyectos"></div>
     </div>
-    <div class="arc t" data-z=".6" id="arc" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Proyectos. Usa las flechas izquierda y derecha."></div>
-    <div class="p-row t" data-z=".9">
-      <span class="counter"><b id="pIdx">01</b> / <span id="pTot">12</span></span>
-      <div class="p-info" aria-live="polite"><div class="p-swap" id="pSwap">
-        <span class="p-status st-live" id="pStatus"><i></i><span id="pStatusTxt">En producción</span></span>
-        <h3 class="p-name disp" id="pName"></h3>
-        <p class="p-desc" id="pDesc"></p>
-        <div class="p-stack" id="pStack"></div>
-        <div class="p-links" id="pLinks"></div>
-      </div></div>
-      <div style="display:flex;gap:10px"><button class="round" id="prevBtn" aria-label="Proyecto anterior">←</button><button class="round" id="nextBtn" aria-label="Proyecto siguiente">→</button></div>
+    <div class="pj-track t" data-z=".6" id="pjTrack" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Proyectos. Usa las flechas izquierda y derecha."></div>
+    <div class="pj-nav t" data-z=".9">
+      <span class="counter" aria-live="polite"><b id="pIdx">01</b> / <span id="pTot">13</span> <span id="pName"></span></span>
+      <button class="round" id="prevBtn" aria-label="Proyecto anterior">←</button><button class="round" id="nextBtn" aria-label="Proyecto siguiente">→</button>
     </div>
   </div></div>
 </section>
@@ -368,8 +349,8 @@
 
 <script src="vendor/lenis.min.js?v=15ed2caf24"></script>
 <script src="content.js?v=10921c6dc0"></script>
-<script src="projects.js?v=c67ef80739"></script>
-<script src="script.js?v=32309b5331"></script>
+<script src="projects.js?v=9775a1fb21"></script>
+<script src="script.js?v=e7d7f53fc5"></script>
 <!-- firebase.js se cargará cuando el formulario se conecte a Firestore -->
 </body>
 </html>

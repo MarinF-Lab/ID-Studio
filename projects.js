@@ -1,5 +1,5 @@
 // ── Portafolio · ID Studio ──
-// Para añadir un proyecto, copia un bloque y edítalo.
+// Para añadir un proyecto, copia un bloque y edítalo. Su dibujo se añade en ART (script.js); sin él solo se ve la ventana.
 //   k:      'gestion' | 'tiendas' | 'apps' | 'webs'   (filtro)
 //   status: 'live' (En producción) | 'beta' | 'dev' (En desarrollo)
 //   url:    enlace público (null = "Próximamente")
