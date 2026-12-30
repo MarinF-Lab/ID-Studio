@@ -207,6 +207,7 @@ em.hl{font-style:normal;color:var(--signal)}
 .term-in{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 1.2em .4em;font:500 1em var(--f-mono);letter-spacing:0;text-transform:none}
 .term-in span{color:var(--signal)}
 .term-in input{flex:1;min-width:0;align-self:stretch;background:transparent;border:0;color:var(--ink);font:500 1em var(--f-mono);caret-color:var(--signal);padding:10px 0;border-radius:0;box-shadow:none}
+@supports (-webkit-touch-callout:none){.term-in input{font-size:16px}}  /* iPhone amplía la página si la letra es menor */
 .term-in input:focus{outline:none;box-shadow:inset 0 -1.5px 0 var(--signal)}
 .term-in input::placeholder{color:var(--ink-3)}
 

@@ -209,6 +209,7 @@ let acc = 0, lastWheel = 0, tail = false;
 addEventListener('wheel', e => {
   if (e.ctrlKey) return;
   const now = performance.now(), gap = now - lastWheel; lastWheel = now;
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;  // de lado: es del carrusel
   if (e.target.closest('textarea')) return;
   // ¿queda contenido en esa dirección? (incluye el destino al que Lenis aún se dirige)
   const sc = scenes[cur], l = sc.lenis;
@@ -231,7 +232,7 @@ addEventListener('touchend', e => {
 }, {passive: true});
 // Teclado
 addEventListener('keydown', e => {
-  if (e.target.closest('input,textarea,select,[role="slider"]')) return;
+  if (e.defaultPrevented || e.target.closest('input,textarea,select,[role="slider"]')) return;
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   const i = scenes[cur].inner;
   const page = Math.max(120, i.clientHeight * .7);
@@ -296,7 +297,7 @@ addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0) go(i); 
     return tween.ms;
   }
   new ResizeObserver(() => { measure(); if (!tween) render(); }).observe(stage);
-  if (FINE) addEventListener('pointermove', e => look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), {passive: true});
+  if (FINE && !REDUCED) addEventListener('pointermove', e => look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), {passive: true});
   if (!REDUCED) {
     // Con el dedo: las capas siguen el gesto y la cámara empieza a entrar antes de soltar
     let t0 = null;
@@ -546,7 +547,7 @@ const P = window.PROJECTS || [];
     show(0, false);
     if (!REDUCED) track.animate([{opacity: 0, translate: '40px 0'}, {opacity: 1, translate: '0 0'}], {duration: 520, easing: EASE_OUT});
   }
-  const seen = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) mark(list.indexOf(x.target)); }), {root: track, threshold: .6});
+  const seen = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) mark(list.indexOf(x.target)); }), {root: track, rootMargin: '0px -50%'});
   all.forEach(el => seen.observe(el));
   setFilter('all');
   window.pfShow = name => { setFilter('all'); show(Math.max(0, list.findIndex(el => el.p.name === name)), false); };
@@ -717,15 +718,16 @@ function swapIn(el, dir) {
   if (JOIN) $('team').insertAdjacentHTML('beforeend', `<article class="member join"><div class="avatar" aria-hidden="true">+</div><div><h3>${escH(JOIN.title)}</h3><p>${escH(JOIN.text)}</p>${JOIN.note ? `<small class="join-note">${escH(JOIN.note)}</small>` : ''}</div><button class="btn btn-ghost" type="button" data-go="contacto">Escríbenos <span class="arr">→</span></button></article>`);
   // Baraja: la tarjeta de delante se arrastra y pasa atrás; tocar otra la trae al frente
   const deck = $('team'), cards = [...deck.children]; let front = 0, grab = null;
-  const place = () => cards.forEach((c, i) => { c.style.setProperty('--p', (i - front + cards.length) % cards.length); });
+  const place = () => cards.forEach((c, i) => { c.style.setProperty('--p', (i - front + cards.length) % cards.length); c.querySelector('button')?.setAttribute('tabindex', i === front ? 0 : -1); });
   const turn = to => { front = (to + cards.length) % cards.length; place(); };
   function toss(dir, dx = 0) {
     const c = cards[front], out = {translate: `${dir * 72}% -4%`, rotate: `${dir * 9}deg`}; c.style.translate = c.style.rotate = '';
-    if (REDUCED) return turn(front + 1);
+    if (REDUCED) return setTimeout(() => turn(front + 1));  // después del clic que sigue al arrastre
     c.animate([{translate: `${dx}px 0`, rotate: `${dx * .03}deg`}, out], {duration: 200, easing: 'ease-out', fill: 'forwards'}).onfinish = e => { turn(front + 1); e.target.cancel(); c.animate([out, {translate: '0 0', rotate: '0deg'}], {duration: 620, easing: EASE_OUT}); };
   }
   deck.addEventListener('pointerdown', e => { if (!e.button && e.target.closest('.member') === cards[front]) grab = {x: e.clientX, dx: 0}; });
   deck.addEventListener('pointermove', e => {
+    if (!e.buttons) grab = null;  // se soltó fuera de la baraja
     if (!grab) return; const dx = e.clientX - grab.x, c = cards[front];
     if (!grab.on) { if (Math.abs(dx) < 8) return; grab.on = true; c.setPointerCapture(e.pointerId); }
     grab.dx = dx; c.style.translate = `${dx}px 0`; c.style.rotate = `${dx * .03}deg`;
@@ -762,7 +764,7 @@ function swapIn(el, dir) {
     $('bizColors').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$('bizColors').children].forEach(x => x.setAttribute('aria-pressed', String(x === b))); idt.style.setProperty('--c', b.dataset.c); pop(); });
     input.addEventListener('input', () => { write(); pop(); });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
-    $('bizGo').onclick = () => { const name = input.value.trim(), msg = $('fMsg'); if (name && !msg.value.trim()) msg.value = `Mi negocio se llama ${name}. `; go('contacto'); };
+    $('bizGo').onclick = () => { const name = input.value.trim(); if (name) window.presetName?.(name); go('contacto'); };
     write();
   }
   const panels = {equipo: $('panelEquipo'), proposito: $('panelProposito'), proceso: $('panelProceso')}, ORDER = Object.keys(panels);
@@ -772,11 +774,11 @@ function swapIn(el, dir) {
     const dir = ORDER.indexOf(k) > ORDER.indexOf(curK) ? 1 : -1, from = panels[curK], to = panels[k]; curK = k;
     // ambos paneles ocupan el mismo lugar: el que sale se desvanece mientras entra el otro
     from.inert = true; to.inert = false; to.classList.remove('off');
-    [...from.children].forEach(c => c.getAnimations().forEach(a => a.cancel()));
+    [...from.children, ...to.children].forEach(c => c.getAnimations().forEach(a => a.cancel()));
     if (REDUCED) from.classList.add('off');
     else {
       const outs = [...from.children].map((c, i) => c.animate([{transform: 'none', opacity: 1}, {transform: `translate3d(${-dir * 36}px,0,0)`, opacity: 0}], {duration: 340, delay: i * 30, easing: EASE_IN, fill: 'forwards'}));
-      Promise.all(outs.map(a => a.finished.catch(() => {}))).then(() => { if (curK !== k) return; from.classList.add('off'); outs.forEach(a => a.cancel()); });
+      Promise.all(outs.map(a => a.finished.catch(() => {}))).then(() => { if (panels[curK] === from) return; from.classList.add('off'); outs.forEach(a => a.cancel()); });
       [...to.children].forEach((c, i) => c.animate([{transform: `translate3d(${dir * 46}px,10px,0)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 760, delay: 160 + i * 60, easing: EASE_OUT, fill: 'backwards'}));
     }
     if (k === 'proceso' && scenes[cur] === byHash('nosotros')) window.procLoop?.start(); else window.procLoop?.stop();
@@ -895,7 +897,16 @@ function swapIn(el, dir) {
     if (s === 4) reset();
     data.tipo = tipo; data.plan = plan; markOpts('tipo', tipo);
     if (s === 0) { steps[0].hidden = true; steps[1].hidden = false; s = 1; }
+    if (s === 3) summary();
     chrome();
+  };
+  // Desde Propósito: el nombre entra en el mensaje mientras el visitante no haya escrito otra cosa
+  let autoMsg = '';
+  window.presetName = name => {
+    if (s === 4) reset();
+    if (!['', autoMsg].includes($('fMsg').value.trim())) return;
+    autoMsg = `Mi negocio se llama ${name}.`; $('fMsg').value = autoMsg + ' ';
+    if (s === 3) { data.mensaje = autoMsg; summary(); }
   };
   chrome();
   $('copyMail').addEventListener('click', async e => {
