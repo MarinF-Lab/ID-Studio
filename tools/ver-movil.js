@@ -4,7 +4,7 @@
 const fs = require('node:fs'), http = require('node:http'), os = require('node:os'), path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const WEB = 8475, CDP = 9333, BASE = `http://127.0.0.1:${CDP}`;
-const TIPOS = {html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', webmanifest: 'application/manifest+json', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', ico: 'image/x-icon', mp4: 'video/mp4'};
+const TIPOS = {txt: 'text/plain; charset=utf-8', html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', webmanifest: 'application/manifest+json', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', ico: 'image/x-icon', mp4: 'video/mp4'};
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const adb = (...a) => execFileSync('adb', a, {maxBuffer: 5e7, stdio: ['ignore', 'pipe', 'ignore']});
 
@@ -13,7 +13,7 @@ function servir(raiz) {
     let f = path.join(raiz, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)));
     if (f.endsWith(path.sep)) f += 'index.html';
     if (path.relative(raiz, f).split(path.sep).some((p) => p.startsWith('.')) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
-    r.writeHead(200, {'Content-Type': TIPOS[path.extname(f).slice(1)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+    r.writeHead(200, {'Content-Type': TIPOS[path.extname(f).slice(1)] || 'text/plain', 'Cache-Control': 'no-store'});
     fs.createReadStream(f).pipe(r);
   });
   return new Promise((ok, mal) => s.once('error', mal).listen(WEB, '127.0.0.1', () => ok(s)));
@@ -24,7 +24,7 @@ async function abrir({raiz = path.join(__dirname, '..'), salida = fs.mkdtempSync
   adb('reverse', `tcp:${WEB}`, `tcp:${WEB}`); adb('forward', `tcp:${CDP}`, 'localabstract:chrome_devtools_remote');
   const mias = async () => (await (await fetch(BASE + '/json/list')).json()).filter((t) => t.type === 'page' && t.url.includes(`localhost:${WEB}`));
   // Este Chrome no admite /json/new: la pestaña la abre Android, y se cierran las de usos anteriores
-  const marca = `http://localhost:${WEB}/robots.txt?${Date.now()}`;
+  const marca = `http://localhost:${WEB}/privacidad.html?${Date.now()}`;
   adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', marca, 'com.android.chrome');
   let t; for (let i = 0; i < 60 && !(t = (await mias().catch(() => [])).find((x) => x.url === marca)); i++) await espera(250);
   if (!t) throw new Error('Chrome no abrió la página: ¿está el móvil desbloqueado?');
