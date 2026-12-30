@@ -1,0 +1,114 @@
+/* ID Studio — kit de marca v1 (id-brand.css). Requiere tokens.css. Manual: https://id-studio-53f5a.web.app/brand/v1/ */
+   Requiere tokens.css (colores, espaciado, radios, familias).
+   Todas las clases llevan el prefijo ids- para convivir con el CSS de cada proyecto. */
+
+/* ── Base ── */
+.ids, .ids *, .ids *::before, .ids *::after { box-sizing: border-box; }
+.ids { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: var(--ink); background: linear-gradient(180deg, var(--bg), var(--bg-2)); -webkit-font-smoothing: antialiased; }
+.ids-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.ids-stack { display: grid; gap: var(--space-3); }
+.ids-muted { color: var(--ink-2); }
+.ids a:not([class]), .ids-link { color: var(--accent-text); text-underline-offset: 3px; }
+.ids :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ── Tipografía ── */
+.ids-display { font-family: var(--font-display); font-weight: 700; font-size: clamp(40px, 6vw, 64px); line-height: .98; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.ids-h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(32px, 4.4vw, 44px); line-height: 1.05; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+.ids-h2 { font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 1.15; margin: 0; }
+.ids-h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.3; margin: 0; }
+.ids-tagline { font-family: var(--font-display); font-weight: 500; font-size: 13px; letter-spacing: .35em; text-transform: uppercase; color: var(--ink-2); }
+.ids-eyebrow { font-family: var(--font-mono); font-weight: 500; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
+.ids-eyebrow b { color: var(--accent-text); font-weight: 500; }
+.ids-accent { color: var(--accent); }
+
+/* ── Botón ── */
+.ids-btn { --h: 44px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--h); padding: 0 20px; border-radius: var(--radius-md); border: 1px solid transparent; font: 600 15px/1 var(--font-sans); text-decoration: none; cursor: pointer; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s, background-color .2s; white-space: nowrap; }
+.ids-btn:active { transform: translateY(1px) scale(.98); }
+.ids-btn--primary { background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-1); }
+.ids-btn--primary:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); }
+.ids-btn--secondary { background: var(--raised); color: var(--ink); border-color: var(--line-strong); }
+.ids-btn--secondary:hover { border-color: var(--ink-2); }
+.ids-btn--ghost { background: transparent; color: var(--ink); }
+.ids-btn--ghost:hover { background: var(--surface); }
+.ids-btn--sm { --h: 36px; padding: 0 14px; font-size: 14px; }
+.ids-btn[disabled], .ids-btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.ids-btn .ids-arrow { transition: transform .2s; }
+.ids-btn:hover .ids-arrow { transform: translateX(3px); }
+
+/* ── Estado (insignia) ── */
+.ids-status { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--radius-pill); font: 600 12px/1 var(--font-sans); background: var(--surface); color: var(--ink-2); border: 1px solid var(--line); }
+.ids-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ids-status--live { color: var(--success); }
+.ids-status--beta { color: var(--warning); }
+.ids-status--dev { color: var(--info); }
+.ids-status--live::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 25%, transparent); }
+.ids-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--radius-sm); font: 500 12px/1 var(--font-mono); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); }
+.ids-ex { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--radius-sm); font: 600 11px/1 var(--font-sans); letter-spacing: .04em; color: var(--on-plum); background: var(--plum); }
+
+/* ── Tarjeta ── */
+.ids-card { position: relative; display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s; min-width: 0; }
+a.ids-card, .ids-card--link { color: inherit; text-decoration: none; }
+a.ids-card:hover, .ids-card--link:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); }
+.ids-card__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ids-card__icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: grid; place-items: center; font: 700 16px/1 var(--font-display); color: var(--on-accent); background: var(--accent); }
+.ids-card__desc { margin: 0; color: var(--ink-2); font-size: 15px; }
+.ids-card__foot { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* ── Campo de formulario ── */
+.ids-field { display: grid; gap: var(--space-2); min-width: 0; }
+.ids-field label { font: 600 14px/1.2 var(--font-sans); }
+.ids-input { width: 100%; height: 44px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 400 16px/1 var(--font-sans); transition: border-color .15s, box-shadow .15s; }
+textarea.ids-input { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+.ids-input::placeholder { color: var(--ink-2); opacity: .8; }
+.ids-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.ids-field__hint { font-size: 13px; color: var(--ink-2); }
+.ids-field--error .ids-input { border-color: var(--danger); }
+.ids-field--error .ids-field__hint { color: var(--danger); }
+
+/* ── Terminal de marca (la pantalla del logo) ── */
+.ids-term { background: var(--screen); color: var(--screen-ink); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); font: 400 14px/1.7 var(--font-mono); box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(255,255,255,.04); min-width: 0; overflow-x: auto; }
+.ids-term__bar { display: flex; gap: 6px; margin-bottom: var(--space-3); }
+.ids-term__bar i { width: 28px; height: 5px; border-radius: 3px; background: var(--screen-bar); opacity: .55; }
+.ids-term__bar i:nth-child(2) { width: 14px; }
+.ids-term p { margin: 0; white-space: pre; }
+.ids-term .p { color: var(--accent); }
+.ids-term .ok { color: #3EE6C4; }
+.ids-term .warn { color: #FFB547; }
+.ids-term .dim { color: var(--screen-bar); }
+.ids-prompt { display: inline-flex; align-items: center; gap: .12em; font-family: var(--font-mono); font-weight: 600; color: var(--accent); }
+.ids-prompt::after { content: ""; width: .6em; height: .14em; margin-top: .55em; background: var(--plum); border-radius: 2px; animation: ids-blink 1.1s steps(1) infinite; }
+@keyframes ids-blink { 50% { opacity: 0; } }
+
+/* ── Insignia "Hecho por ID Studio" ── */
+.ids-madeby { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 6px; border-radius: var(--radius-pill); background: var(--raised); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font: 500 13px/1 var(--font-sans); box-shadow: var(--shadow-1); transition: box-shadow .2s, transform .2s; }
+.ids-madeby:hover { box-shadow: var(--shadow-2); transform: translateY(-1px); }
+.ids-madeby img { width: 26px; height: 26px; }
+.ids-madeby b { font: 700 13px/1 var(--font-display); }
+.ids-madeby b span { color: var(--accent-text); font-weight: 600; }
+
+/* ── Control segmentado ── */
+.ids-seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); }
+.ids-seg button { height: 34px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-2); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background-color .2s, color .2s; }
+.ids-seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: var(--shadow-1); }
+
+/* ── Tabla ── */
+.ids-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--raised); }
+.ids-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ids-table th { text-align: left; font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding: 14px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.ids-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.ids-table tr:last-child td { border-bottom: 0; }
+.ids-table .num { text-align: right; }
+
+/* ── Globo (patrón de fondo de la marca) ── */
+.ids-globe { position: absolute; pointer-events: none; color: var(--globe); }
+.ids-globe svg { display: block; width: 100%; height: 100%; }
+
+/* ── Profundidad ── */
+.ids-layer { transform: translateZ(0); box-shadow: var(--shadow-1); }
+.ids-layer[data-depth="2"] { box-shadow: var(--shadow-2); }
+.ids-layer[data-depth="3"] { box-shadow: var(--shadow-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ids-btn, .ids-card, .ids-madeby { transition: none; }
+  .ids-prompt::after { animation: none; }
+}

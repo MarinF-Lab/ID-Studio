@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>Demostración de la app de clientes</title>
+<!-- Abre el panel de android/ con una base de datos falsa (falso-firebase.js) y contactos inventados. No se publica. -->
+<script>
+  const app = new URL('../android/app/src/main/assets/', location.href).href, fake = new URL('falso-firebase.js', location.href).href;
+  // Lo que en la app hace Android
+  window.Android = {entrar: () => setTimeout(() => entrarConToken('demo'), 100), copiar: t => { window.copiado = t; }, guardarCopia: (n, json) => { window.copia = {n, json}; copiaGuardada('ok'); }};
+  fetch(app + 'index.html', {cache: 'no-store'}).then(r => r.text()).then(t => {
+    t = t.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '').replace(/(src|href)="(?!https?:|#)/g, `$1="${app}`)
+      .replace('<h1>Clientes</h1>', '<h1>Clientes · demo</h1>')
+      .replace('<head>', `<head><script type="importmap">${JSON.stringify({imports: Object.fromEntries(['app', 'auth', 'firestore'].map(m => [`${app}firebase-${m}.js`, fake]))})}<\/script>`);
+    document.open(); document.write(t); document.close();
+  });
+</script>

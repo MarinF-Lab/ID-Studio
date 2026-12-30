@@ -7,3 +7,14 @@ node_modules/
 
 # Capturas y registros del navegador de auditoría (Playwright MCP)
 .playwright-mcp/
+
+# App de Android
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
+*.p12
+*.jks
+*.keystore
+*.apk
+google-services.json

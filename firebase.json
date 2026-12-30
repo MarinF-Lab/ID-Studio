@@ -15,7 +15,8 @@
       "firestore.rules",
       "package-lock.json",
       "package.json",
-      "tools/**"
+      "tools/**",
+      "android/**"
     ],
     "headers": [
       {
