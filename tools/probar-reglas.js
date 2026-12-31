@@ -15,7 +15,8 @@ const sin = (k) => { const d = {...bueno}; delete d[k]; return d; };
 const crear = (que, espera, data, auth = ajena) => ({que, espera, method: 'create', data, auth});
 const socio = {uid: 'socio', token: {email: 'socio@ejemplo.cl', email_verified: true}};
 const ficha = {estado: 'contactado', cambiado: AHORA, por: 'socio'}, nota = {texto: 'Hablamos', autor: 'Socio', uid: 'socio', creado: AHORA};
-const panel = (que, espera, method, ruta, data, {auth = socio, hay = ['autorizados/socio', 'mensajes/x'], queda = true} = {}) => ({que, espera, method, ruta, data, auth, hay, queda});
+const planes = {datos: '{}', version: 1, cambiado: AHORA};
+const panel = (que, espera, method, ruta, data, {auth = socio, hay = ['autorizados/socio', 'mensajes/x'], queda = true, antes} = {}) => ({que, espera, method, ruta, data, auth, hay, queda, antes});
 const RAIZ = '/databases/(default)/documents/';
 const simula = ({hay = [], queda = true}) => ['autorizados/socio', 'autorizados/ajena', 'mensajes/x'].flatMap((d) => [['exists', hay.includes(d)], ['existsAfter', queda && hay.includes(d)]].map(([f, value]) => ({function: f, args: [{exactValue: RAIZ + d}], result: {value}})));
 const CASOS = [
@@ -70,6 +71,17 @@ const CASOS = [
   panel('borrar solo una nota', 'DENY', 'delete', 'clientes/x/notas/n', nota),
   panel('borrar nota con su mensaje', 'ALLOW', 'delete', 'clientes/x/notas/n', nota, {queda: false}),
   panel('ajena: leer notas', 'DENY', 'list', 'clientes/x/notas/n', nota, {auth: ajena}),
+  panel('cualquiera lee los planes', 'ALLOW', 'get', 'publico/planes', planes, {auth: null}),
+  panel('nadie lista la carpeta pública', 'DENY', 'list', 'publico/planes', planes, {auth: null}),
+  panel('socio: primeros planes', 'ALLOW', 'create', 'publico/planes', planes),
+  panel('socio: cambiar planes', 'ALLOW', 'update', 'publico/planes', {...planes, version: 2}, {antes: planes}),
+  panel('planes sobre una versión vieja', 'DENY', 'update', 'publico/planes', {...planes, version: 2}, {antes: {...planes, version: 2}}),
+  panel('ajena: cambiar planes', 'DENY', 'update', 'publico/planes', {...planes, version: 2}, {antes: planes, auth: ajena}),
+  panel('sin entrar: cambiar planes', 'DENY', 'update', 'publico/planes', {...planes, version: 2}, {antes: planes, auth: null}),
+  panel('planes con campos de más', 'DENY', 'create', 'publico/planes', {...planes, otro: 1}),
+  panel('planes enormes', 'DENY', 'create', 'publico/planes', {...planes, datos: 'a'.repeat(30001)}),
+  panel('borrar los planes', 'DENY', 'delete', 'publico/planes', planes),
+  panel('otro documento público', 'DENY', 'create', 'publico/otro', planes),
   panel('otra colección', 'DENY', 'create', 'otra/x', {}),
 ];
 
@@ -81,7 +93,7 @@ const CASOS = [
   const content = fs.readFileSync(__dirname + '/../firestore.rules', 'utf8');
   const testCases = CASOS.map((c) => {
     const resource = {data: c.data};
-    return {functionMocks: simula(c), expectation: c.espera, request: {auth: c.auth, method: c.method, path: `/databases/(default)/documents/${c.ruta || 'mensajes/x'}`, time: AHORA, ...(['create', 'update'].includes(c.method) ? {resource} : {})}, ...(c.method === 'create' ? {} : {resource})};
+    return {functionMocks: simula(c), expectation: c.espera, request: {auth: c.auth, method: c.method, path: `/databases/(default)/documents/${c.ruta || 'mensajes/x'}`, time: AHORA, ...(['create', 'update'].includes(c.method) ? {resource} : {})}, ...(c.method === 'create' ? {} : {resource: c.antes ? {data: c.antes} : resource})};
   });
   const r = await new Client({urlPrefix: rulesOrigin(), apiVersion: 'v1'}).post(`/projects/${P}:test`, {source: {files: [{name: 'firestore.rules', content}]}, testSuite: {testCases}});
   const {issues = [], testResults = []} = r.body;

@@ -626,14 +626,14 @@ function swapIn(el, dir) {
 
 /* ═══ 4 · Planes: cada servicio elegido es una capa más de la pila ═══ */
 {
-  const PL = window.PLANS || {servicios: [], productos: []}, PACKS = window.PACKS || [];
+  let PL = window.PLANS || {servicios: [], productos: []}, PACKS = window.PACKS || [], touched = false;
   const list = $('plans'), pile = $('pile'), goBtn = $('kitGo');
   let k = 'servicios', picked = [], shown = 0;  // picked: posiciones elegidas; la última está delante
   const clp = t => +(/\$([\d.]+)/.exec(t)?.[1] || '0').replace(/\./g, ''), money = n => '$' + n.toLocaleString('es-CL');
   const packs = () => k === 'servicios' ? PACKS.map(q => ({...q, ids: (q.incluye || []).map(n => PL[k].findIndex(p => p.name === n))})).filter(q => q.ids.length && !q.ids.includes(-1)) : [];
   const has = q => q.ids.every(i => picked.includes(i));
   const same = (i, j) => k === 'productos' || (PL[k][i].grupo && PL[k][i].grupo === PL[k][j].grupo);
-  // Dibujo de cada servicio (los nombres son los de content.js)
+  // Dibujo de cada servicio: por su nombre en content.js, o por `art` si se le cambió el nombre desde la app
   const ART = {
     'Sitio web informativo': ['var(--blue)', '<rect x="4" y="4" width="112" height="76" rx="8" class="b"/><path d="M4 18V12a8 8 0 0 1 8-8H108a8 8 0 0 1 8 8V18Z" class="n"/><rect x="16" y="30" width="56" height="9" rx="4" class="c"/><rect x="16" y="45" width="40" height="6" rx="3" class="n"/><rect x="16" y="58" width="28" height="11" rx="5.5" class="c"/><rect x="80" y="30" width="26" height="39" rx="5" class="c2"/>'],
     'Tienda online': ['var(--signal)', '<path d="M46 32V24a14 14 0 0 1 28 0V32" class="l"/><path d="M32 28H88L94 80H26Z" class="c"/><rect x="46" y="44" width="28" height="7" rx="3.5" class="b"/><rect x="78" y="52" width="38" height="20" rx="6" class="n" transform="rotate(-10 97 62)"/>'],
@@ -641,7 +641,7 @@ function swapIn(el, dir) {
     'Identidad visual': ['var(--amber)', '<circle cx="36" cy="42" r="30" class="c"/><path d="M28 30 41 42 28 54" fill="none" stroke="var(--bg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="76" y="12" width="40" height="16" rx="5" class="c"/><rect x="76" y="34" width="40" height="16" rx="5" class="c2"/><rect x="76" y="56" width="40" height="16" rx="5" class="n"/>'],
     Mantenimiento: ['var(--steel)', '<path d="M60 4 94 17V42C94 61 79 74 60 81 41 74 26 61 26 42V17Z" class="c2"/><path d="M45 43 56 54 77 31" class="s"/>'],
   };
-  const color = p => (ART[p.name] || ['var(--signal)'])[0];
+  const art = p => ART[p.art || p.name], color = p => (art(p) || ['var(--signal)'])[0];
   function quote() {
     const ps = [...picked].sort((a, b) => a - b).map(i => PL[k][i]), pack = packs().find(has);
     let once = pack ? clp(pack.price) - pack.ids.reduce((s, i) => s + clp(PL[k][i].price), 0) : 0, month = 0;
@@ -671,6 +671,7 @@ function swapIn(el, dir) {
     goBtn.innerHTML = p0?.payUrl && ps.length === 1 ? 'Contratar <span class="arr">↗</span>' : p0 ? 'Cotizar <span class="arr">→</span>' : 'Cuéntanos tu caso <span class="arr">→</span>';
   }
   function pick(ids, btn) {
+    touched = true;
     const off = ids.every(i => picked.includes(i));
     picked = picked.filter(i => !ids.includes(i) && (off || !ids.some(j => same(i, j)))); if (!off) picked.push(...ids);
     paint(btn);
@@ -681,7 +682,7 @@ function swapIn(el, dir) {
     list.innerHTML = L.map((p, i) => `<button class="piece" type="button" data-i="${i}" style="--c:${color(p)}"><i aria-hidden="true"></i><b>${escH(p.name)}${p.featured ? '<em>Más elegido</em>' : ''}${p.provisional ? '<em class="ex">Ejemplo</em>' : ''}</b><span>${escH(p.price)}${/mes/.test(p.period) ? '<small>al mes</small>' : ''}</span></button>`).join('')
       + packs().map((q, i) => `<button class="piece" type="button" data-pack="${i}" style="--c:var(--signal)"><i aria-hidden="true"></i><b>${escH(q.name)}<small>${escH(q.incluye.join(' + '))}</small></b><span>${escH(q.price)}<small class="save">${escH(q.save)}</small></span></button>`).join('');
     pile.innerHTML = L.map((p, i) => `<article class="slab" style="--c:${color(p)}"><button class="slab-top" type="button" data-front="${i}"><i aria-hidden="true"></i><b>${escH(p.name)}</b><span>${escH(p.price)}</span></button>
-      <div class="slab-in">${ART[p.name] ? `<svg viewBox="0 0 120 84" aria-hidden="true">${ART[p.name][1]}</svg>` : ''}<p>${escH(p.desc)}</p><ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul></div></article>`).join('');
+      <div class="slab-in">${art(p) ? `<svg viewBox="0 0 120 84" aria-hidden="true">${art(p)[1]}</svg>` : ''}<p>${escH(p.desc)}</p><ul>${(p.features || []).map(f => `<li>${escH(f)}</li>`).join('')}</ul></div></article>`).join('');
     pile.style.setProperty('--max', k === 'productos' ? 1 : new Set(L.map(p => p.grupo || p.name)).size);
     picked = L.length ? [Math.max(0, L.findIndex(p => p.featured))] : [];
     paint(); if (dir) { swapIn(list, dir); pile.animate([{translate: `${dir * 46}px 0`, opacity: 0}, {translate: '0 0', opacity: 1}], {duration: REDUCED ? 1 : 760, easing: EASE_OUT}); }
@@ -700,6 +701,29 @@ function swapIn(el, dir) {
     go('contacto');
   });
   render('servicios');
+  // Cambia la lista sin perder lo que el visitante ya había elegido
+  window.setPlans = (plans, newPacks) => {
+    const names = picked.map(i => PL[k][i].name);
+    PL = plans; PACKS = newPacks; $('planSeg').hidden = !PL.productos.length; render(PL[k].length ? k : 'servicios');
+    if (touched) { picked = names.map(n => PL[k].findIndex(p => p.name === n)).filter(i => i >= 0); paint(); }
+  };
+}
+
+/* ═══ Planes y servicios editados desde la app de clientes ═══ */
+// Si no se pueden leer, quedan los de content.js y los textos de index.html
+{
+  const DOC = 'https://firestore.googleapis.com/v1/projects/id-studio-53f5a/databases/(default)/documents/publico/planes?key=AIzaSyAjCxtWTbctqsXX3ohIcbcFeDe8-jFxcnk';
+  const https = u => /^https:\/\//.test(u) ? u : null;
+  fetch(DOC, {cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+    const c = JSON.parse(d.fields.datos.stringValue), items = l => l.filter(p => p.name).map(p => ({...p, payUrl: https(p.payUrl)}));
+    window.setPlans({servicios: items(c.servicios), productos: items(c.productos)}, c.packs);
+    c.escena.forEach(t => {
+      const tab = document.querySelector(`.tab[data-k="${CSS.escape(t.k)}"]`); if (!tab) return;
+      tab.querySelector('h3').textContent = t.name; tab.querySelector('p').textContent = t.desc;
+      tab.querySelector('.tags').replaceChildren(...t.tags.map(x => Object.assign(document.createElement('span'), {textContent: x})));
+    });
+    window.fitScene();
+  }).catch(err => console.warn('Planes: se usan los de la página.', err));
 }
 
 /* ═══ 5 · Nosotros: equipo, testimonios y proceso ═══ */

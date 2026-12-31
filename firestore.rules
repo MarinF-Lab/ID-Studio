@@ -31,6 +31,14 @@ service cloud.firestore {
       }
     }
 
+    // Planes y servicios que muestra la web: los lee cualquiera y los cambian los socios desde la app.
+    // `version` sube de uno en uno: si los dos guardan a la vez, el segundo no pisa al primero.
+    match /publico/planes {
+      allow get: if true;
+      allow create: if socio() && validPlanes(request.resource.data) && request.resource.data.version == 1;
+      allow update: if socio() && validPlanes(request.resource.data) && request.resource.data.version == resource.data.version + 1;
+    }
+
     // Todo lo demás, cerrado.
     match /{document=**} {
       allow read, write: if false;
@@ -38,6 +46,12 @@ service cloud.firestore {
 
     function socio() {
       return request.auth != null && exists(/databases/$(database)/documents/autorizados/$(request.auth.uid));
+    }
+
+    function validPlanes(d) {
+      return d.keys().hasOnly(['datos', 'version', 'cambiado']) && d.keys().hasAll(['datos', 'version', 'cambiado'])
+        && d.datos is string && d.datos.size() > 0 && d.datos.size() <= 30000
+        && d.version is int && d.cambiado == request.time;
     }
 
     function validFicha(d) {

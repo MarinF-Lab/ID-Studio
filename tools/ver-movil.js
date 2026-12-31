@@ -36,7 +36,7 @@ async function abrir({raiz = path.join(__dirname, '..'), salida = fs.mkdtempSync
     const m = JSON.parse(e.data), p = pend.get(m.id);
     if (p) { pend.delete(m.id); clearTimeout(p.reloj); m.error ? p.mal(new Error(m.error.message)) : p.ok(m.result); }
     else if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
-    else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errores.push(`${m.params.entry.text} ${m.params.entry.url || ''}`);
+    else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !/firestore\.googleapis\.com/.test(m.params.entry.url)) errores.push(`${m.params.entry.text} ${m.params.entry.url || ''}`);
   };
   const cdp = (method, params = {}) => new Promise((ok, mal) => { const id = ++n; pend.set(id, {ok, mal, reloj: setTimeout(() => mal(new Error('sin respuesta: ' + method)), 60000)}); ws.send(JSON.stringify({id, method, params})); });
   for (const d of ['Page', 'Runtime', 'Log', 'Network']) await cdp(d + '.enable');

@@ -20,7 +20,7 @@ const day = d => d.toLocaleDateString('es-CL', {day: 'numeric', month: 'short', 
 const when = d => `${day(d)}, ${d.toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit'})}`;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-let me = null, stops = [], msgs = null, cards = null, filter = 'todas', openId = '', stopNotes = null, sync = null;
+let catalog = null, me = null, stops = [], msgs = null, cards = null, filter = 'todas', openId = '', stopNotes = null, sync = null;
 const card = id => ({estado: 'nuevo', paso: '', fecha: '', ...cards.get(id)});
 // La web promete borrar a los 12 meses a quien no llegó a ser cliente
 const expired = m => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return m.creado < d && card(m.id).estado !== 'ganado'; };
@@ -70,7 +70,7 @@ async function download() {
   $('copy').disabled = true;
   try {
     const all = await Promise.all(msgs.map(async m => ({...m, ficha: cards.get(m.id) || null, notas: (await getDocs(collection(db, 'clientes', m.id, 'notas'))).docs.map(n => { const d = n.data(); return {...d, creado: d.creado.toDate()}; })})));
-    Android.guardarCopia(`clientes-id-studio-${today()}.json`, JSON.stringify(all, (k, v) => k === 'cambiado' && v?.seconds ? new Date(v.seconds * 1000) : v, 2));
+    Android.guardarCopia(`clientes-id-studio-${today()}.json`, JSON.stringify({consultas: all, planes: catalog?.data ?? null}, (k, v) => k === 'cambiado' && v?.seconds ? new Date(v.seconds * 1000) : v, 2));
   } catch (err) { console.error(err); toast('No se pudo preparar la copia.'); }
   $('copy').disabled = false;
 }
@@ -133,8 +133,95 @@ function openCard() {
   stopNotes = onSnapshot(query(collection(db, 'clientes', id, 'notas'), orderBy('creado', 'desc')), snap => notes.replaceChildren(...snap.docs.map(d => { const n = d.data({serverTimestamps: 'estimate'}); return h('li', {}, h('small', {textContent: `${n.autor} · ${when(n.creado.toDate())}`}), n.texto); })), console.error);
   sync();
 }
-const paint = () => { if (msgs && cards) { openCard(); paintList(); } };
-addEventListener('hashchange', paint);
+
+/* ── Planes y servicios: un solo documento público que la web lee al abrirse ── */
+const GROUPS = {servicios: 'Servicios', productos: 'Productos', packs: 'Packs', escena: 'Página Servicios'}, NEW = {servicios: 'servicio', productos: 'producto', packs: 'pack'};
+const TYPES = ['Software a medida', 'Web o tienda online', 'Mantenimiento', 'Producto: ID Contable', 'Otro / aún no sé'];
+let group = 'servicios', editing = null, dirty = false;
+const find = (data, id) => { for (const g in GROUPS) { const i = data[g].findIndex(x => x.id === id); if (i >= 0) return {g, i, item: data[g][i]}; } return null; };
+// Parte siempre de lo último publicado y toca solo un elemento. Si el otro socio guardó a la vez, las reglas lo rechazan.
+async function publish(change, done) {
+  if (!navigator.onLine) return toast('Sin conexión: los planes solo se cambian con internet.');
+  const data = structuredClone(catalog.data); if (change(data) === false) return toast('Ese elemento ya no existe: lo borraron desde otro teléfono.');
+  try {
+    await setDoc(doc(db, 'publico', 'planes'), {datos: JSON.stringify(data), version: catalog.version + 1, cambiado: serverTimestamp()});
+    done?.(); toast('Publicado en la web.');
+  } catch (err) { console.error(err); toast('No se publicó. Puede que el otro socio acabe de cambiar los planes: revisa y vuelve a intentarlo.'); }
+}
+function paintPlans() {
+  stopNotes?.(); stopNotes = sync = null; openId = ''; delete $('bg').dataset.st; document.title = 'Planes · ID Studio';
+  if (!catalog) { $('filters').replaceChildren(); editing = null; $('detail').replaceChildren(); $('app').classList.remove('open'); return $('list').replaceChildren(h('li', {className: 'empty', textContent: catalog === null ? 'Cargando planes…' : 'No se pudieron cargar los planes.'})); }
+  $('filters').replaceChildren(...Object.entries(GROUPS).map(([k, t]) => attr(h('button', {type: 'button', className: 'chip', onclick: () => { group = k; paintPlans(); $('filters').querySelector('[aria-pressed=true]').focus(); }}, t, h('b', {textContent: catalog.data[k].length})), {'aria-pressed': k === group})));
+  const L = catalog.data[group], id = location.hash.slice(8), top = $('list').scrollTop;
+  const move = (item, step) => publish(d => { const f = find(d, item.id), to = f && f.i + step; if (!f || !d[f.g][to]) return false; d[f.g].splice(to, 0, d[f.g].splice(f.i, 1)[0]); });
+  const arrow = (item, step, name, d, off) => attr(h('button', {type: 'button', className: 'go', disabled: off, onclick: () => move(item, step)}, icon(d)), {'aria-label': `${name}: ${item.name}`});
+  $('list').replaceChildren(...L.map((p, i) => {
+    const who = h('a', {className: 'who', href: '#planes/' + p.id, textContent: p.name}), lost = (p.incluye || []).filter(n => !catalog.data.servicios.some(s => s.name === n));
+    if (p.id === id) who.setAttribute('aria-current', 'true');
+    return h('li', {className: 'card'}, h('div', {className: 'row'}, who, p.price ? h('b', {textContent: p.price}) : null),
+      lost.length ? h('small', {className: 'late', textContent: `No se ve en la web: falta «${lost.join('», «')}»`}) : h('small', {textContent: p.incluye ? p.incluye.join(' + ') : p.desc}),
+      h('div', {className: 'row'}, h('small', {className: 'marks'}, p.featured ? h('span', {textContent: 'Más elegido'}) : null, p.provisional ? h('span', {textContent: 'Ejemplo'}) : null),
+        ...(group === 'escena' ? [] : [arrow(p, -1, 'Subir', '<path d="M12 19V5M6 11l6-6 6 6"/>', !i), arrow(p, 1, 'Bajar', '<path d="M12 5v14M6 13l6 6 6-6"/>', i === L.length - 1)])));
+  }));
+  if (NEW[group]) $('list').append(h('li', {}, h('button', {id: 'addItem', type: 'button', className: 'ids-btn ids-btn--secondary', textContent: `Añadir ${NEW[group]}`, disabled: L.length >= 8, onclick: () => { location.hash = 'planes/nuevo-' + group; }})));
+  $('list').scrollTop = top;
+  if (id !== editing) { editing = id; openItem(id); }
+}
+function openItem(id) {
+  const box = $('detail'), isNew = id.startsWith('nuevo-') && NEW[id.slice(6)], found = isNew ? {g: id.slice(6), item: {id: crypto.randomUUID(), name: '', price: '', tipo: TYPES[0]}} : find(catalog.data, id);
+  dirty = false; $('app').classList.toggle('open', !!found);
+  if (!found) return box.replaceChildren(h('p', {className: 'empty', textContent: 'Elige un plan o servicio para editarlo.'}));
+  const {g, item} = found, F = {}, err = h('p', {id: 'formErr'}); err.setAttribute('role', 'alert');
+  const field = (k, label, el, hint) => { F[k] = el; el.className = 'ids-input'; return h('label', {}, label, el, hint ? h('small', {className: 'dim', textContent: hint}) : null); };
+  const line = (k, label, max, hint, more = {}) => field(k, label, h('input', {maxLength: max, value: item[k] || '', ...more}), hint);
+  const area = (k, label, max, hint, value = item[k] || '') => field(k, label, h('textarea', {maxLength: max, value}), hint);
+  const check = (k, label, checked) => { F[k] = h('input', {type: 'checkbox', checked}); return h('label', {className: 'check'}, F[k], label); };
+  const price = () => line('price', 'Precio', 40, 'Con $ y puntos, como «desde $75.000»: así la web puede sumarlo.', {required: true});
+  const type = () => { F.tipo = h('select', {className: 'ids-input'}, ...[...new Set([...TYPES, item.tipo].filter(Boolean))].map(t => h('option', {value: t, textContent: t, selected: t === item.tipo}))); return h('label', {}, 'Al cotizar, marca en el formulario', F.tipo); };
+  const parts = [line('name', 'Nombre', 60, '', {required: true})];
+  if (g === 'escena') parts.push(area('desc', 'Descripción', 220), area('tags', 'Etiquetas, una por línea', 120, 'Hasta 4, cortas.', item.tags.join('\n')));
+  else if (g === 'packs') {
+    const boxes = catalog.data.servicios.map(s => h('input', {type: 'checkbox', value: s.name, checked: (item.incluye || []).includes(s.name)})); F.incluye = boxes;
+    parts.push(price(), line('save', 'Ahorro', 40, 'Se ve junto al precio, como «Ahorras $10.000».'), h('fieldset', {}, h('legend', {textContent: 'Servicios que incluye'}), ...boxes.map(b => h('label', {className: 'check'}, b, b.value))), type());
+  } else parts.push(price(), line('period', 'Detalle del precio', 60, 'Si contiene «mes», se suma como pago mensual.'), area('desc', 'Descripción', 240), area('features', 'Qué incluye, una línea por punto', 500, 'Hasta 6 puntos.', (item.features || []).join('\n')), type(),
+    line('payUrl', 'Enlace de pago (opcional)', 300, 'Si lo pones, el botón «Cotizar» pasa a ser «Contratar».', {type: 'url', placeholder: 'https://'}), check('featured', 'Marcar como «Más elegido»', !!item.featured), check('provisional', 'Mostrar la etiqueta «Ejemplo»', !!item.provisional));
+  const lines = k => F[k].value.split('\n').map(t => t.trim()).filter(Boolean);
+  const problem = v => !v.name ? ['name', 'Falta el nombre.'] : catalog.data[g].some(x => x.id !== item.id && x.name === v.name) ? ['name', 'Ya hay otro con ese nombre.']
+    : F.price && !v.price ? ['price', 'Falta el precio.'] : /\d/.test(v.price || '') && !/\$(\d{1,3}(\.\d{3})+|\d+)(?![\d.,]*\d)/.test(v.price) ? ['price', 'Escribe el precio con $ y puntos, como «desde $75.000».']
+    : v.payUrl && !/^https:\/\/\S+$/.test(v.payUrl) ? ['payUrl', 'El enlace de pago tiene que empezar por https://'] : v.features?.length > 6 ? ['features', 'Son más de 6 puntos.'] : v.tags?.length > 4 ? ['tags', 'Son más de 4 etiquetas.']
+    : v.incluye && v.incluye.length < 2 ? ['incluye', 'Un pack necesita al menos dos servicios.'] : null;
+  const save = h('button', {className: 'ids-btn ids-btn--primary', textContent: 'Publicar en la web'});
+  const form = h('form', {className: 'form box', noValidate: true, oninput: () => { dirty = true; err.textContent = ''; }, onsubmit: async e => {
+    e.preventDefault(); const v = {};
+    for (const k in F) v[k] = k === 'incluye' ? F[k].filter(b => b.checked).map(b => b.value) : k === 'features' || k === 'tags' ? lines(k) : F[k].type === 'checkbox' ? F[k].checked : F[k].value.trim();
+    if ('payUrl' in v) v.payUrl ||= null;
+    const bad = problem(v); form.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
+    if (bad) { err.textContent = bad[1]; const el = [F[bad[0]]].flat()[0]; el?.classList.add('bad'); el?.focus(); return; }
+    save.disabled = true;
+    await publish(d => {
+      const f = find(d, item.id); if (!f && !isNew) return false;
+      if (f) Object.assign(f.item, v); else d[g].push({...item, ...v});
+      if (v.featured) d[g].forEach(x => { if (x.id !== item.id) x.featured = false; });
+      if (g === 'servicios' && f && item.name !== v.name) d.packs.forEach(q => { q.incluye = q.incluye.map(n => n === item.name ? v.name : n); });  // los packs los buscan por su nombre
+    }, () => { dirty = false; group = g; location.hash = 'planes'; });
+    save.disabled = false;
+  }}, ...parts, h('div', {className: 'bar'}, err, save));
+  box.replaceChildren(...[
+    h('button', {id: 'back', type: 'button', className: 'ids-btn ids-btn--ghost', textContent: '← Planes', onclick: () => { location.hash = 'planes'; }}),
+    h('p', {className: 'dim', style: 'margin:0', textContent: GROUPS[g]}), h('h2', {textContent: isNew ? `Nuevo ${NEW[g]}` : item.name}), form,
+    isNew || g === 'escena' ? null : h('button', {type: 'button', className: 'ids-btn danger', textContent: `Borrar ${NEW[g]}`, onclick: () => { if (confirm(`¿Borrar «${item.name}» de la web?`)) publish(d => { const f = find(d, item.id); if (!f) return false; d[f.g].splice(f.i, 1); }, () => { dirty = false; location.hash = 'planes'; }); }})].filter(Boolean));
+  box.scrollTop = 0; box.focus({preventScroll: true});
+}
+let section = '';
+const paint = () => {
+  const now = /^#planes(\/|$)/.test(location.hash) ? 'navPlans' : 'navMsgs';
+  if (now !== section) { section = now; $('list').scrollTop = 0; editing = null; for (const id of ['navMsgs', 'navPlans']) id === now ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current'); }
+  if (now === 'navPlans') paintPlans(); else if (msgs && cards) { openCard(); paintList(); }
+};
+addEventListener('hashchange', e => {
+  if (dirty && !confirm('¿Salir sin publicar los cambios?')) return history.replaceState(null, '', e.oldURL);
+  dirty = false; paint();
+});
 
 // El globo del fondo se queda atrás al deslizar
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ['list', 'detail'].forEach(id => $(id).addEventListener('scroll', e => $('bg').style.setProperty('--y', `${-e.target.scrollTop * .12}px`), {passive: true}));
@@ -143,7 +230,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) ['list', 'detail'].
 let retry = false;
 function close(text, uid = '', again = false) {
   retry = again;
-  stops.forEach(f => f()); stopNotes?.(); stops = []; stopNotes = sync = null; msgs = cards = null; openId = '';
+  stops.forEach(f => f()); stopNotes?.(); stops = []; stopNotes = sync = null; msgs = cards = catalog = null; openId = section = ''; dirty = false; editing = null;
   $('list').replaceChildren(); $('detail').replaceChildren(); $('toast').hidden = true; document.title = 'Clientes · ID Studio';  // al salir no queda ningún dato en la página
   $('app').hidden = true; $('settings').close(); $('account').textContent = ''; $('login').hidden = false; $('loginMsg').textContent = text; $('uid').textContent = uid; $('uid').hidden = !uid;
   $('enter').hidden = $('enter').disabled = false; $('enter').textContent = again ? 'Reintentar' : uid ? 'Entrar con otra cuenta' : 'Entrar con Google';
@@ -161,6 +248,7 @@ onAuthStateChanged(auth, async user => {
       const fresh = before ? msgs.filter(m => !before.has(m.id)) : []; paint();
       if (fresh.length) toast(fresh.length > 1 ? `${fresh.length} consultas nuevas` : `Consulta nueva de ${fresh[0].nombre}`, 'Ver', () => { location.hash = fresh[0].id; });
     }, lost),
+    onSnapshot(doc(db, 'publico', 'planes'), snap => { const v = snap.data(); catalog = v ? {version: v.version, data: JSON.parse(v.datos)} : undefined; paint(); }, err => { console.error(err); catalog = undefined; paint(); }),
     onSnapshot(collection(db, 'clientes'), snap => { cards = new Map(snap.docs.map(d => [d.id, d.data()])); paint(); }, lost),
   ];
 });
@@ -189,7 +277,7 @@ $('gear').onclick = () => {
 $('closeSettings').onclick = () => $('settings').close();
 // Botón Atrás del teléfono: cierra la configuración o vuelve de la ficha a la lista; si no hay nada que cerrar, sale
 window.atras = () => {
-  if ($('settings').open) $('settings').close(); else if (location.hash.length > 1) location.hash = ''; else return false;
+  if ($('settings').open) $('settings').close(); else if (location.hash.length > 1) location.hash = /^#planes\//.test(location.hash) ? 'planes' : ''; else return false;
   return true;
 };
 const net = () => { $('offline').hidden = navigator.onLine; }; addEventListener('online', net); addEventListener('offline', net); net();

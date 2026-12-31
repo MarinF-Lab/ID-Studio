@@ -12,6 +12,7 @@ c('m4', 200, {tipo: 'Mantenimiento', plazo: 'Sin apuro', nombre: '<img src=x one
 c('m5', 24 * 380, {tipo: 'Web o tienda online', plazo: 'Sin apuro', nombre: 'Consulta antigua', correo: 'antigua@ejemplo.cl'});
 db.set('clientes/m2', {estado: 'propuesta', paso: 'Enviar presupuesto', fecha: '2026-12-29'}); db.set('clientes/m4', {estado: 'ganado'});
 db.set('clientes/m2/notas/n1', {texto: 'Hablamos por teléfono: son 12 camiones.', autor: 'Socio de ejemplo', uid: 'demo', creado: ago(10)});
+db.set('publico/planes', {datos: JSON.stringify(window.planes), version: 1, cambiado: ago(1)});
 if (!url.has('quieto')) setTimeout(() => put('mensajes/m6', {origen: 'web', creado: ago(0), tipo: 'Web o tienda online', plazo: 'En 1 a 3 meses', nombre: 'Valentina Nueva', whatsapp: '+56900000006', cuenta: 'valentina@ejemplo.cl', mensaje: 'Acabo de escribir desde la web.'}), 25000);
 
 let listen, user = null; const setUser = u => { const same = u?.uid === user?.uid; user = u; if (!same) listen(u); return {user}; };  // como Firebase: con la misma cuenta no avisa
@@ -27,7 +28,9 @@ const list = q => { const n = q.path.split('/').length + 1, docs = [...db.keys()
 const stamp = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v === NOW ? ago(0) : v]));
 const save = async () => { await wait(80); if (url.has('fallo')) throw Object.assign(new Error('sin permiso'), {code: 'permission-denied'}); };
 export const getDoc = async r => snapDoc(r.path), getDocs = async q => list(q);
-export const setDoc = async (r, d) => { await save(); put(r.path, {...db.get(r.path), ...stamp(d)}); };
+export const setDoc = async (r, d) => { await save(); if (d.version && d.version !== db.get(r.path).version + 1) throw Object.assign(new Error('sin permiso'), {code: 'permission-denied'}); put(r.path, {...db.get(r.path), ...stamp(d)}); };
+window.leePlanes = () => db.get('publico/planes').datos;
+window.otroSocio = cambia => { const v = db.get('publico/planes'), d = JSON.parse(v.datos); cambia(d); put('publico/planes', {...v, datos: JSON.stringify(d), version: v.version + 1}); };  // para las pruebas
 export const addDoc = async (col, d) => { await save(); put(`${col.path}/${Date.now()}`, stamp(d)); };
 export const writeBatch = () => { const paths = []; return {delete: r => paths.push(r.path), commit: async () => { await save(); paths.forEach(p => db.delete(p)); subs.forEach(f => f()); }}; };
-export const onSnapshot = (q, f) => { let last; const run = () => { const s = list(q), key = JSON.stringify(s.docs.map(d => [d.id, d.data()])); if (key !== last) { last = key; f(s); } }; subs.add(run); setTimeout(run, 100); return () => subs.delete(run); };
+export const onSnapshot = (q, f) => { let last; const one = q.path.split('/').length % 2 === 0, run = () => { const s = one ? snapDoc(q.path) : list(q), key = JSON.stringify(one ? s.data() : s.docs.map(d => [d.id, d.data()])); if (key !== last) { last = key; f(s); } }; subs.add(run); setTimeout(run, 100); return () => subs.delete(run); };

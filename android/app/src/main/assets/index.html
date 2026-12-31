@@ -31,12 +31,15 @@
     #login p{max-width:38ch;margin:0}
     #login code{padding:10px 14px;border-radius:var(--radius-md);background:var(--surface);overflow-wrap:anywhere;user-select:all}
     /* Panel */
-    #app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+    #app{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
     header{display:flex;align-items:center;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent)}
     header img{width:36px;height:36px}
     header h1{margin:0 auto 0 4px;font:700 20px/1.2 var(--font-display)}
     #offline{margin:0;padding:8px 20px;background:var(--warning);color:var(--bg);font-weight:600;font-size:14px}
     main{display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);min-height:0;grid-row:3}
+    #nav{grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(420px,100%);padding:8px 20px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent)}
+    #nav a{display:grid;place-items:center;min-height:46px;border-radius:var(--radius-lg);color:var(--ink-2);font-weight:600;font-size:15px;text-decoration:none}
+    #nav a[aria-current]{background:var(--raised);color:var(--ink);box-shadow:var(--shadow-1)}
     #side{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-right:1px solid var(--line)}
     #filters{display:flex;gap:8px;padding:14px 20px;overflow-x:auto;scrollbar-width:none}
     .chip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;cursor:pointer}
@@ -86,6 +89,30 @@
     #back{display:none}
     #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:var(--radius-lg);background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;box-shadow:var(--shadow-3);z-index:9}
     #toast button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+    /* Planes y servicios */
+    .form{display:grid;gap:16px}
+    .form label:not(.check){display:grid;gap:6px;font-weight:600;font-size:14px}
+    .form .dim{font-weight:400}
+    .form textarea{field-sizing:content;max-height:40dvh}
+    .form .check{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;font-size:15px}
+    .form .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+    .form fieldset{margin:0;padding:0;border:0}.form legend{padding:0;font-weight:600;font-size:14px}
+    .form .ids-input:user-invalid,.form .bad{border-color:var(--danger)}
+    .form select{padding-right:10px}
+    .bar{position:sticky;bottom:-48px;margin:20px 0 0;padding:14px 0 16px;display:grid;gap:8px;background:linear-gradient(transparent,var(--surface) 18px)}
+    #formErr{margin:0;color:var(--danger);font-weight:600}#formErr:empty{display:none}
+    .marks{display:flex;gap:6px;flex-wrap:wrap}.marks span{padding:3px 9px;border-radius:99px;background:var(--bg);font-weight:600;font-size:12.5px;color:var(--ink-2)}
+    .go[disabled]{opacity:.35}
+    #addItem{justify-self:start}
+    @supports (appearance:base-select){
+      .form select,.form select::picker(select){appearance:base-select}
+      .form select{display:flex;align-items:center;justify-content:space-between}
+      .form select::picker-icon{color:var(--accent-text);transition:rotate .2s}
+      .form select:open::picker-icon{rotate:180deg}
+      .form select::picker(select){margin-top:6px;padding:6px;border:1px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--raised);color:var(--ink);box-shadow:var(--shadow-3)}
+      .form option{min-height:44px;padding:0 12px;border-radius:var(--radius-md)}
+      .form option:checked{background:var(--bg);font-weight:600}
+    }
     #settings{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:20px 22px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-3)}
     #settings::backdrop{background:rgb(4 12 20/.55)}
     #settings h2{flex:1;margin:0;font:700 22px/1.2 var(--font-display)}
@@ -97,7 +124,9 @@
       #toast{transition:opacity .25s,translate .3s cubic-bezier(.16,1,.3,1)}
       #offline{interpolate-size:allow-keywords;overflow:clip;transition:block-size .3s,padding-block .3s}
       #settings,#settings::backdrop{transition:opacity .22s,scale .3s cubic-bezier(.16,1,.3,1)}
+      .form select::picker(select){transition:opacity .2s,translate .2s}
       @starting-style{
+        .form select:open::picker(select){opacity:0;translate:0 -6px}
         #settings[open]{opacity:0;scale:.96}#settings[open]::backdrop{opacity:0}
         #toast{opacity:0;translate:-50% 16px}
         #offline{block-size:0;padding-block:0}
@@ -107,7 +136,7 @@
       main{grid-template-columns:minmax(0,1fr)}
       #side{border:0}
       #detail{display:none;padding-top:12px}
-      #app.open #side{display:none}#app.open #detail{display:block}
+      #app.open #side,#app.open #nav{display:none}#app.open #detail{display:block}
       @media (prefers-reduced-motion:no-preference){
         #detail{transition:opacity .25s,translate .35s cubic-bezier(.16,1,.3,1)}
         @starting-style{#app.open #detail{opacity:0;translate:24px 0}}
@@ -139,6 +168,7 @@
     </div>
     <div id="detail" tabindex="-1" aria-label="Ficha"></div>
   </main>
+  <nav id="nav" aria-label="Secciones"><a href="#" id="navMsgs">Consultas</a><a href="#planes" id="navPlans">Planes y servicios</a></nav>
 </div>
 <div id="bg" aria-hidden="true"><svg viewBox="0 0 240 240" fill="none" stroke="currentColor"><circle cx="120" cy="120" r="109"/><ellipse cx="120" cy="33" rx="57" ry="16"/><ellipse cx="120" cy="69" rx="95" ry="21"/><ellipse cx="120" cy="120" rx="109" ry="27"/><ellipse cx="120" cy="171" rx="95" ry="21"/><ellipse cx="120" cy="207" rx="57" ry="16"/><ellipse cx="120" cy="120" rx="66" ry="109"/><path d="M120 11v218"/></svg></div>
 <dialog id="settings" closedby="any" aria-labelledby="settingsTitle">
@@ -149,7 +179,7 @@
   </section>
   <section>
     <h3>Copia de seguridad</h3>
-    <p class="dim">Guarda un archivo con todas las consultas, sus estados y sus notas, por si algo se borra por error. Contiene datos personales: no lo compartas.</p>
+    <p class="dim">Guarda un archivo con todas las consultas, sus estados y sus notas, y los planes de la web, por si algo se borra por error. Contiene datos personales: no lo compartas.</p>
     <button class="ids-btn ids-btn--secondary" id="copy" type="button">Guardar una copia</button>
   </section>
   <section>

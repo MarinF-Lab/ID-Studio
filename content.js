@@ -16,6 +16,7 @@ window.TEAM = [
 // Tarjeta final del equipo (se muestra mientras sea distinta de null)
 window.JOIN = {title: 'Estamos creciendo', text: '¿Diseñas o programas y eres del Maule? Escríbenos: queremos sumar más personas al equipo.', note: 'Atención remota a todo Chile · Lun–Vie 9:00–18:00'};
 
+// Planes, packs y servicios se editan desde la app de clientes. Lo de aquí es el respaldo si la web no puede leerlos.
 // Planes (escena Planes). price: texto libre ("desde $X", "$X/mes").
 // payUrl: link de pago de Mercado Pago; mientras sea null, el botón abre "Cotizar".
 // tipo: con qué opción se preselecciona el formulario de contacto.
