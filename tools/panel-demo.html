@@ -5,7 +5,7 @@
 <script>
   const app = new URL('../android/app/src/main/assets/', location.href).href, fake = new URL('falso-firebase.js', location.href).href;
   // Lo que en la app hace Android
-  window.Android = {entrar: () => setTimeout(() => entrarConToken('demo'), 100), copiar: t => { window.copiado = t; }, guardarCopia: (n, json) => { window.copia = {n, json}; copiaGuardada('ok'); }};
+  window.Android = {version: () => 'demo', tema: claro => { window.claro = claro; }, entrar: () => setTimeout(() => entrarConToken('demo'), 100), copiar: t => { window.copiado = t; }, guardarCopia: (n, json) => { window.copia = {n, json}; copiaGuardada('ok'); }};
   fetch(app + 'index.html', {cache: 'no-store'}).then(r => r.text()).then(t => {
     t = t.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '').replace(/(src|href)="(?!https?:|#)/g, `$1="${app}`)
       .replace('<h1>Clientes</h1>', '<h1>Clientes · demo</h1>')

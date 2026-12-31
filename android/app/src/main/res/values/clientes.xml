@@ -1,5 +1,7 @@
 <resources>
-    <color name="fondo">#D9DDE2</color>
+    <color name="fondo_claro">#D9DDE2</color>
+    <color name="fondo_oscuro">#121F30</color>
+    <color name="fondo">@color/fondo_claro</color>
     <color name="icono">#121F30</color>
     <style name="Theme.Clientes" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/fondo</item>

@@ -145,7 +145,7 @@ function close(text, uid = '', again = false) {
   retry = again;
   stops.forEach(f => f()); stopNotes?.(); stops = []; stopNotes = sync = null; msgs = cards = null; openId = '';
   $('list').replaceChildren(); $('detail').replaceChildren(); $('toast').hidden = true; document.title = 'Clientes · ID Studio';  // al salir no queda ningún dato en la página
-  $('app').hidden = true; $('login').hidden = false; $('loginMsg').textContent = text; $('uid').textContent = uid; $('uid').hidden = !uid;
+  $('app').hidden = true; $('settings').close(); $('account').textContent = ''; $('login').hidden = false; $('loginMsg').textContent = text; $('uid').textContent = uid; $('uid').hidden = !uid;
   $('enter').hidden = $('enter').disabled = false; $('enter').textContent = again ? 'Reintentar' : uid ? 'Entrar con otra cuenta' : 'Entrar con Google';
 }
 const lost = err => { console.error(err); close(err.code === 'permission-denied' ? 'Esta cuenta ya no tiene acceso.' : 'No se pudieron cargar las consultas. Comprueba la conexión.', '', true); };
@@ -166,9 +166,31 @@ onAuthStateChanged(auth, async user => {
 });
 // Con un código de error en pantalla se sabe si falta registrar la firma de la app en Firebase
 window.entradaFallida = why => { $('enter').disabled = false; $('loginMsg').textContent = why ? `No se pudo entrar. Comprueba la conexión e inténtalo de nuevo. (${why})` : 'Entra con tu cuenta de socio.'; };
-window.entrarConToken = token => signInWithCredential(auth, GoogleAuthProvider.credential(token)).catch(err => entradaFallida(err.code));
+window.entrarConToken = token => {
+  const before = auth.currentUser?.uid;
+  // Con la misma cuenta Firebase no avisa de ningún cambio: se recarga para volver a mirar si ya tiene permiso
+  return signInWithCredential(auth, GoogleAuthProvider.credential(token)).then(({user}) => { if (user.uid === before) location.reload(); }).catch(err => entradaFallida(err.code));
+};
 $('enter').onclick = () => { if (retry) return location.reload(); $('enter').disabled = true; Android.entrar(); };
 $('leave').onclick = () => signOut(auth);
-$('copy').onclick = download;
+$('copy').onclick = () => { $('settings').close(); download(); };  // el aviso sale debajo de una ventana abierta
+
+/* ── Aspecto y configuración ── */
+$('theme').append(icon('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>'), icon('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>'));
+$('gear').append(icon('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'));
+$('closeSettings').append(icon('<path d="M6 6l12 12M18 6 6 18"/>'));
+const paintThemes = () => $('themes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === chosenTheme()));
+$('themes').append(...[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([value, textContent]) => h('button', {type: 'button', className: 'chip', value, textContent, onclick: () => { setTheme(value); paintThemes(); }})));
+$('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+$('gear').onclick = () => {
+  paintThemes(); $('account').textContent = [me.displayName, me.email].filter(Boolean).join(' · ');
+  $('version').textContent = `Clientes ID ${Android.version()}`; $('settings').showModal();
+};
+$('closeSettings').onclick = () => $('settings').close();
+// Botón Atrás del teléfono: cierra la configuración o vuelve de la ficha a la lista; si no hay nada que cerrar, sale
+window.atras = () => {
+  if ($('settings').open) $('settings').close(); else if (location.hash.length > 1) location.hash = ''; else return false;
+  return true;
+};
 const net = () => { $('offline').hidden = navigator.onLine; }; addEventListener('online', net); addEventListener('offline', net); net();
-document.querySelectorAll('img[src*="marca-dark"]').forEach(i => { if (document.documentElement.dataset.theme === 'light') i.src = i.src.replace('marca-dark', 'marca-light'); });
+setTheme();  // el logotipo a juego, ahora que ya está en la página

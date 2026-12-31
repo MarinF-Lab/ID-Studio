@@ -40,6 +40,7 @@ private const val GOOGLE = "240572086932-l3rsof7lgnh1b9qlmqo2mt451j0bl2f9.apps.g
 /** Muestra el panel, que va dentro de la app (assets/), y le presta lo que una página no puede hacer sola. */
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
     private var copia = ""
 
     private val guardar = registerForActivityResult(CreateDocument("application/json")) { uri ->
@@ -54,11 +55,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        val root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.fondo)) }
+        root = FrameLayout(this)
         val assets = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this).apply {
-            setBackgroundColor(getColor(R.color.fondo))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -85,14 +85,10 @@ class MainActivity : AppCompatActivity() {
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(root)
-        val claro = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
-        WindowCompat.getInsetsController(window, root).apply {
-            isAppearanceLightStatusBars = claro
-            isAppearanceLightNavigationBars = claro
-        }
-        // Atrás: de la ficha a la lista, y de la lista fuera
+        pintar(resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES)
+        // Atrás: el panel cierra lo que tenga abierto; si no hay nada, se sale
         onBackPressedDispatcher.addCallback(this) {
-            web.evaluateJavascript("location.hash.length > 1 && (location.hash = '', true)") { if (it != "true") finish() }
+            web.evaluateJavascript("!!window.atras && atras()") { if (it != "true") finish() }
         }
         web.loadUrl(INICIO)
     }
@@ -100,6 +96,17 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         web.destroy()
         super.onDestroy()
+    }
+
+    /** Fondo y barras del sistema a juego con el panel, que puede ir en un modo distinto al del teléfono. */
+    private fun pintar(claro: Boolean) {
+        val fondo = getColor(if (claro) R.color.fondo_claro else R.color.fondo_oscuro)
+        root.setBackgroundColor(fondo)
+        web.setBackgroundColor(fondo)
+        WindowCompat.getInsetsController(window, root).apply {
+            isAppearanceLightStatusBars = claro
+            isAppearanceLightNavigationBars = claro
+        }
     }
 
     private fun js(funcion: String, valor: String) =
@@ -135,6 +142,12 @@ class MainActivity : AppCompatActivity() {
     private inner class Puente {
         @JavascriptInterface
         fun entrar() = runOnUiThread { elegirCuenta() }
+
+        @JavascriptInterface
+        fun tema(claro: Boolean) = runOnUiThread { pintar(claro) }
+
+        @JavascriptInterface
+        fun version(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 
         @JavascriptInterface
         fun copiar(texto: String) = runOnUiThread {

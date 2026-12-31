@@ -14,11 +14,11 @@ db.set('clientes/m2', {estado: 'propuesta', paso: 'Enviar presupuesto', fecha: '
 db.set('clientes/m2/notas/n1', {texto: 'Hablamos por teléfono: son 12 camiones.', autor: 'Socio de ejemplo', uid: 'demo', creado: ago(10)});
 if (!url.has('quieto')) setTimeout(() => put('mensajes/m6', {origen: 'web', creado: ago(0), tipo: 'Web o tienda online', plazo: 'En 1 a 3 meses', nombre: 'Valentina Nueva', whatsapp: '+56900000006', cuenta: 'valentina@ejemplo.cl', mensaje: 'Acabo de escribir desde la web.'}), 25000);
 
-let listen, user = null; const setUser = u => { user = u; listen(u); };
-export const indexedDBLocalPersistence = {}, initializeApp = () => ({}), initializeAuth = () => ({}), getFirestore = () => ({});
+let listen, user = null; const setUser = u => { const same = u?.uid === user?.uid; user = u; if (!same) listen(u); return {user}; };  // como Firebase: con la misma cuenta no avisa
+export const indexedDBLocalPersistence = {}, initializeApp = () => ({}), initializeAuth = () => ({get currentUser() { return user; }}), getFirestore = () => ({});
 export const onAuthStateChanged = (_, f) => { listen = f; setTimeout(() => f(user), 200); };
 export const GoogleAuthProvider = {credential: t => t};
-export const signInWithCredential = async () => setUser({uid: url.get('cuenta') === 'ajena' ? 'ajena-1234567890' : 'demo', displayName: 'Socio de ejemplo'});
+export const signInWithCredential = async () => setUser({uid: url.get('cuenta') === 'ajena' ? 'ajena-1234567890' : 'demo', displayName: 'Socio de ejemplo', email: 'socio@ejemplo.cl'});
 export const signOut = async () => setUser(null);
 export const collection = (_, ...p) => ({path: p.join('/')}), doc = (_, ...p) => ({path: p.join('/')});
 export const orderBy = (k, dir) => ({k, dir}), query = (col, o) => ({...col, o}), serverTimestamp = () => NOW;
