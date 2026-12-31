@@ -224,6 +224,10 @@ em.hl{font-style:normal;color:var(--signal)}
 .tab-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s var(--ease)}
 .tab[aria-selected="true"] .tab-more{grid-template-rows:1fr}
 .tab-more > div{overflow:hidden}
+@supports (interpolate-size:allow-keywords){
+  .tab-more{interpolate-size:allow-keywords;grid-template-rows:1fr;height:0;overflow:clip;transition:height .6s var(--ease)}
+  .tab[aria-selected="true"] .tab-more{height:auto}
+}
 .tab p{margin:6px 0 12px;color:var(--ink-2);font-size:15.5px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{font:500 11.5px var(--f-mono);letter-spacing:.04em;padding:5px 10px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2)}
@@ -404,7 +408,7 @@ em.hl{font-style:normal;color:var(--signal)}
 label{display:grid;gap:6px;font:500 11.5px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 input,textarea{width:100%;min-width:0;font:400 16px var(--f-body);color:var(--ink);background:var(--bg);border:0;border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .3s}
 input:focus,textarea:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--signal)}
-textarea{min-height:84px;resize:none}
+textarea{field-sizing:content;min-height:84px;max-height:168px;resize:none}  /* crece con el texto; desde ahí se desplaza por dentro */
 /* Canales de contacto: al marcar uno aparece su campo */
 .channels{display:grid;gap:8px}
 .channel{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center;min-height:60px;padding:6px 8px 6px 16px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .3s,background-color .3s}
@@ -631,6 +635,19 @@ textarea{min-height:84px;resize:none}
   .pj .p-desc{font-size:14.5px;line-height:1.4;margin-bottom:0}
   .about-intro{order:2}
 }
+/* Lo que aparece entra con @starting-style; sin soporte, aparece sin más */
+@media (prefers-reduced-motion:no-preference){
+  .menu-sheet,.menu-sheet a,.update-bar{transition:opacity .52s var(--ease),translate .52s var(--ease)}
+  .menu-sheet a{transition-delay:calc(40ms + var(--i,0)*45ms)}
+  .menu-sheet a:nth-child(2){--i:1}.menu-sheet a:nth-child(3){--i:2}.menu-sheet a:nth-child(4){--i:3}.menu-sheet a:nth-child(5){--i:4}.menu-sheet a:nth-child(6){--i:5}
+  .channel input:not([type=checkbox]){transition:box-shadow .3s,opacity .42s var(--ease),translate .42s var(--ease)}
+  @starting-style{
+    .menu-sheet{opacity:0;translate:0 -12px}
+    .menu-sheet a{opacity:0;translate:0 14px}
+    .update-bar{opacity:0;translate:0 -10px}
+    .channel input:not([type=checkbox]){opacity:0;translate:18px 0}
+  }
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
 }
@@ -724,9 +741,8 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 }
 .backdrop.off .bd-globe{opacity:0}
 /* Aviso de versión nueva */
-.update-bar{position:fixed;left:50%;top:calc(var(--nav) + env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font:500 14px var(--f-body);box-shadow:var(--shadow);--d:.9;white-space:nowrap;animation:upd-in .6s var(--ease)}
+.update-bar{position:fixed;left:50%;top:calc(var(--nav) + env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font:500 14px var(--f-body);box-shadow:var(--shadow);--d:.9;white-space:nowrap}
 .update-bar button{border:0;border-radius:999px;padding:8px 16px;background:var(--signal);color:var(--on-signal);font:600 14px var(--f-body);cursor:pointer}
-@keyframes upd-in{from{opacity:0;transform:translate(-50%,-10px)}}
 @media (max-width:420px){.update-bar{font-size:13px;gap:10px;padding-left:14px}}
 .brand{cursor:pointer}
 /* ── Arranque de la app instalada: continúa la pantalla de carga del celular ── */

@@ -185,10 +185,6 @@ function setMenu(open) {
   menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
   if (open) {
     menuSheet.hidden = false;
-    if (!REDUCED) {
-      menuSheet.animate([{transform: 'translateY(-12px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 420, easing: EASE_OUT});
-      [...menuSheet.querySelectorAll('a')].forEach((a, i) => a.animate([{transform: 'translateY(14px)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 520, delay: 40 + i * 45, easing: EASE_OUT, fill: 'backwards'}));
-    }
     (menuSheet.querySelector('a[aria-current="true"]') || menuSheet.querySelector('a')).focus({preventScroll: true});
   } else {
     menuSheet.hidden = true;
@@ -872,7 +868,6 @@ function swapIn(el, dir) {
   }));
   CHANNELS.forEach(c => c.box.addEventListener('change', () => {
     c.input.hidden = !c.box.checked; $('chErr').textContent = ''; chrome();
-    if (c.box.checked && !REDUCED) c.input.animate([{translate: '18px 0', opacity: 0}, {translate: '0 0', opacity: 1}], {duration: 420, easing: EASE_OUT});
     window.fitScene();
   }));
   const loadFirebase = () => import(new URL(document.body.dataset.firebase || 'firebase.js', location.href).href);

@@ -31,6 +31,11 @@ con un desplazamiento proporcional a su profundidad: lo cercano viaja más. Sali
 `cubic-bezier(.55,0,.75,.2)` ~0.5–0.7 s; entrada `cubic-bezier(.16,1,.3,1)` 0.98 s con
 retraso escalonado por `data-z`. La dirección se invierte al retroceder.
 
+**Efectos en CSS, no en JavaScript** (regla del servidor): `@starting-style` en lo que aparece (menú,
+campos de contacto, avisos), `interpolate-size` en la pestaña de Servicios y `field-sizing` en el
+mensaje. Sin soporte, todo aparece sin efecto. No hay `<select>` ni cabeceras `sticky`: si se añaden,
+llevan `appearance: base-select` y `scroll-state(stuck: top)`.
+
 ## Color (modo oscuro y claro)
 
 La marca completa (logo, tokens, componentes) está en el manual y en el kit `brand/v1/`. El modo oscuro es el predeterminado; `data-theme="light"` en `<html>` activa el claro. La elección se guarda en `localStorage` (`ids-theme`); si no hay elección, se sigue el modo del sistema.
