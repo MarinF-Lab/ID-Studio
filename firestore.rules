@@ -4,11 +4,31 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Mensajes del formulario de contacto.
-    // La web solo puede CREAR mensajes válidos; se leen desde la consola de Firebase.
-    // 'privacidad' es opcional para no rechazar a quien tenga abierta la web anterior.
+    // La web solo puede CREAR mensajes válidos. Los leen y borran los socios; nadie los modifica.
+    // Hay que haber entrado con Google: 'uid' y 'cuenta' son siempre los de quien envía.
+    // Al menos un canal para responder: correo, WhatsApp o Instagram.
     match /mensajes/{id} {
-      allow create: if validMensaje(request.resource.data);
-      allow read, update, delete: if false;
+      allow create: if request.auth != null && validMensaje(request.resource.data);
+      allow read, delete: if socio();
+      allow update: if false;
+    }
+
+    // Quién entra al panel: autorizados/<uid>, solo desde la consola de Firebase.
+    match /autorizados/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Ficha de cada mensaje, con su mismo id: un mensaje no puede tener dos.
+    // La ficha y las notas solo se borran junto con el mensaje; las notas no se reescriben.
+    match /clientes/{id} {
+      allow read: if socio();
+      allow create, update: if socio() && exists(/databases/$(database)/documents/mensajes/$(id)) && validFicha(request.resource.data);
+      allow delete: if socio() && !existsAfter(/databases/$(database)/documents/mensajes/$(id));
+      match /notas/{nota} {
+        allow read: if socio();
+        allow create: if socio() && exists(/databases/$(database)/documents/mensajes/$(id)) && validNota(request.resource.data);
+        allow delete: if socio() && !existsAfter(/databases/$(database)/documents/mensajes/$(id));
+      }
     }
 
     // Todo lo demás, cerrado.
@@ -16,15 +36,37 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function socio() {
+      return request.auth != null && exists(/databases/$(database)/documents/autorizados/$(request.auth.uid));
+    }
+
+    function validFicha(d) {
+      return d.keys().hasOnly(['estado', 'paso', 'fecha', 'cambiado', 'por'])
+        && d.get('estado', 'nuevo') in ['nuevo', 'contactado', 'propuesta', 'ganado', 'perdido']
+        && d.get('paso', '') is string && d.get('paso', '').size() <= 200
+        && d.get('fecha', '') is string && d.get('fecha', '').matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && d.cambiado == request.time && d.por == request.auth.uid;
+    }
+
+    function validNota(d) {
+      return d.keys().hasOnly(['texto', 'autor', 'uid', 'creado'])
+        && d.texto is string && d.texto.size() > 0 && d.texto.size() <= 2000
+        && d.autor is string && d.autor.size() <= 100
+        && d.uid == request.auth.uid && d.creado == request.time;
+    }
+
     function validMensaje(d) {
-      return d.keys().hasOnly(['tipo', 'plazo', 'plan', 'nombre', 'correo', 'mensaje', 'creado', 'origen', 'privacidad'])
-        && d.keys().hasAll(['tipo', 'nombre', 'correo', 'creado'])
+      return d.keys().hasOnly(['tipo', 'plazo', 'plan', 'nombre', 'correo', 'whatsapp', 'instagram', 'mensaje', 'creado', 'origen', 'privacidad', 'uid', 'cuenta'])
+        && d.keys().hasAll(['tipo', 'nombre', 'creado', 'uid', 'cuenta'])
+        && d.uid == request.auth.uid && d.cuenta == request.auth.token.email
+        && d.keys().hasAny(['correo', 'whatsapp', 'instagram'])
         && d.tipo is string && d.tipo.size() > 0 && d.tipo.size() <= 80
         && d.get('plazo', '') is string && d.get('plazo', '').size() <= 60
         && d.get('plan', '') is string && d.get('plan', '').size() <= 80
         && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 100
-        && d.correo is string && d.correo.size() <= 200
-        && d.correo.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && (!('correo' in d) || (d.correo is string && d.correo.size() <= 200 && d.correo.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')))
+        && (!('whatsapp' in d) || (d.whatsapp is string && d.whatsapp.matches('^\\+[0-9]{8,15}$')))
+        && (!('instagram' in d) || (d.instagram is string && d.instagram.matches('^@[A-Za-z0-9_.]{1,30}$')))
         && d.get('mensaje', '') is string && d.get('mensaje', '').size() <= 2000
         && d.get('origen', '') is string && d.get('origen', '').size() <= 40
         && d.get('privacidad', '') is string && d.get('privacidad', '').size() <= 10

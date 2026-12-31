@@ -6,7 +6,7 @@
   <title>ID Studio — Technology Services</title>
   <meta name="description" content="ID Studio — Technology Services: diseñamos, construimos y mantenemos apps, plataformas y webs a medida en Chile.">
   <meta name="theme-color" content="#121F30">
-  <meta name="app-version" content="304180b3be9d">
+  <meta name="app-version" content="ba5ab730f74c">
   <script>(()=>{let t;try{t=localStorage.getItem('ids-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;try{var nv=performance.getEntriesByType('navigation')[0];if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&(!nv||nv.type!=='reload'))document.documentElement.classList.add('is-boot')}catch(e){}if(t==='light')document.querySelector('meta[name=theme-color]').content='#D9DDE2'})()</script>
   <link rel="canonical" href="https://id-studio-53f5a.web.app/">
   <meta property="og:type" content="website">
@@ -33,9 +33,9 @@
   <link rel="manifest" href="site.webmanifest?v=b8d542bb">
   <link rel="preload" href="assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-400-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=3182990b0a">
+  <link rel="stylesheet" href="styles.css?v=c00bec7b19">
 </head>
-<body data-firebase="firebase.js?v=731d751291">
+<body data-firebase="firebase.js?v=8fe7cb72df">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="idMark" viewBox="0 0 240 240"><g><circle cx="120" cy="120" r="104" style="fill:var(--m-glow)" opacity=".55"/><g fill="none" style="stroke:var(--m-lines)" stroke-width="3"><ellipse cx="120" cy="33" rx="57" ry="16"/><ellipse cx="120" cy="69" rx="95" ry="21"/><ellipse cx="120" cy="120" rx="109" ry="27"/><ellipse cx="120" cy="171" rx="95" ry="21"/><ellipse cx="120" cy="207" rx="57" ry="16"/><ellipse cx="120" cy="120" rx="66" ry="109"/><line x1="120" y1="11" x2="120" y2="229"/></g><circle cx="120" cy="120" r="110" fill="none" style="stroke:var(--m-outline)" stroke-width="5"/><ellipse cx="131" cy="183" rx="68" ry="7" style="fill:var(--m-shadow)" opacity=".22" transform="rotate(-11 131 183)"/><g transform="translate(57 92) rotate(-11)"><path d="M2 76 H120 L138 88 V92 H-14 V88 Z" style="fill:var(--m-deck)"/><path d="M-14 92 H138 V95 H-14 Z" style="fill:var(--m-edge)"/><rect x="52" y="81" width="22" height="3" rx="1.5" style="fill:var(--m-pad)" opacity=".5"/><rect x="0" y="0" width="122" height="79" rx="7" style="fill:var(--m-body)"/><rect x="6" y="6" width="110" height="66" rx="4" style="fill:var(--m-screen)"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6"><line x1="19" y1="18" x2="48" y2="18" style="stroke:var(--m-bars)" opacity=".6"/><polyline points="21,28 33,37.5 21,47" style="stroke:var(--m-chev)"/><line x1="42" y1="45" x2="73" y2="45" style="stroke:var(--m-bars)"/><line x1="22" y1="57" x2="73" y2="57" style="stroke:var(--m-plum)"/></g></g></g></symbol><symbol id="idGlobe" viewBox="0 0 240 240"><g fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"><circle vector-effect="non-scaling-stroke" cx="120" cy="120" r="110"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="33" rx="57" ry="16"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="69" rx="95" ry="21"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="109" ry="27"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="171" rx="95" ry="21"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="207" rx="57" ry="16"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="66" ry="109"/><ellipse vector-effect="non-scaling-stroke" cx="120" cy="120" rx="28" ry="109"/><line vector-effect="non-scaling-stroke" x1="120" y1="10" x2="120" y2="230"/></g></symbol></svg>
 <div class="boot" id="boot" aria-hidden="true"><svg class="mark" viewBox="0 0 240 240"><use href="#idMark"/></svg></div>
 <div class="backdrop" id="backdrop" aria-hidden="true"><div class="bd-globe"><svg viewBox="0 0 240 240"><use href="#idGlobe"/></svg></div><div class="bd-grain"></div></div>
@@ -315,7 +315,7 @@
       <div class="wizard-box t" data-z=".85">
       <div class="w-layers" id="wLayers"></div>
       <div class="wizard" id="wizard">
-        <div class="w-top"><div class="w-steps" id="wSteps"><i class="on"></i><i></i><i></i><i></i></div><span class="w-count" id="wCount">PASO 1 DE 4</span></div>
+        <div class="w-top"><div class="w-steps" id="wSteps"><i class="on"></i><i></i><i></i><i></i><i></i></div><span class="w-count" id="wCount">PASO 1 DE 5</span></div>
         <div class="w-body" id="wBody">
           <div class="wstep" data-step="0">
             <h3>¿Qué necesitas?</h3>
@@ -336,24 +336,31 @@
             </div>
           </div>
           <div class="wstep" data-step="2" hidden>
-            <h3>¿Cómo te contactamos?</h3>
-            <div class="two">
-              <label for="fName">Nombre<input id="fName" autocomplete="name" maxlength="100" placeholder="Tu nombre"></label>
-              <label for="fMail">Correo<input id="fMail" type="email" autocomplete="email" maxlength="200" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" placeholder="tu@empresa.cl"></label>
+            <h3 id="chTitle">¿Cómo prefieres que te contactemos?</h3>
+            <div class="channels" role="group" aria-labelledby="chTitle">
+              <div class="channel"><label><input type="checkbox" id="chWa">WhatsApp</label><input id="fWa" type="tel" autocomplete="tel" maxlength="25" aria-label="Tu número de WhatsApp" placeholder="9 1234 5678" hidden></div>
+              <div class="channel"><label><input type="checkbox" id="chIg">Instagram</label><input id="fIg" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="Tu usuario de Instagram" placeholder="@tunegocio" hidden></div>
+              <div class="channel"><label><input type="checkbox" id="chMail">Correo</label><input id="fMail" type="email" autocomplete="email" maxlength="200" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" aria-label="Tu correo" placeholder="tu@empresa.cl" hidden></div>
             </div>
+            <p class="err" id="chErr" role="alert"></p>
+          </div>
+          <div class="wstep" data-step="3" hidden>
+            <h3>Cuéntanos de tu proyecto</h3>
+            <label for="fName">Nombre<input id="fName" autocomplete="name" maxlength="100" placeholder="Tu nombre"></label>
             <label for="fMsg">Cuéntanos brevemente<textarea data-lenis-prevent id="fMsg" maxlength="2000" placeholder="Qué problema quieres resolver"></textarea></label>
             <div class="check"><input type="checkbox" id="fPriv"><label for="fPriv">Acepto que ID Studio use estos datos para responderme.</label> <a href="privacidad.html" target="_blank" rel="noopener">Cómo los cuidamos</a></div>
             <p class="err" id="wErr" role="alert"></p>
           </div>
-          <div class="wstep" data-step="3" hidden>
+          <div class="wstep" data-step="4" hidden>
             <h3>Revisa tu mensaje</h3>
             <div class="summary" id="summary"></div>
+            <p class="note">Al enviar entrarás con tu cuenta de Google, para saber que eres tú. ¿No tienes o no se abre? <a id="byMail" href="#">Envíalo por correo</a>.</p>
             <p class="err" id="wSendErr" aria-live="polite"></p>
           </div>
-          <div class="wstep sent" data-step="4" hidden>
+          <div class="wstep sent" data-step="5" hidden>
             <div class="sent-mark" aria-hidden="true">✓</div>
             <h3>¡Mensaje enviado!</h3>
-            <p>Gracias, <span id="sentName"></span>. Te respondemos en menos de 24 horas en <b id="sentMail"></b>.</p>
+            <p>Gracias, <span id="sentName"></span>. Te respondemos en menos de 24 horas en <b id="sentTo"></b>.</p>
             <div class="sent-actions">
               <a class="btn btn-wa" id="waSent" href="#" target="_blank" rel="noopener" hidden>Seguir por WhatsApp</a>
               <button class="btn btn-ghost" id="wAgain" type="button">Enviar otro mensaje</button>
@@ -374,7 +381,7 @@
 <script src="vendor/lenis.min.js?v=15ed2caf24"></script>
 <script src="content.js?v=9c5408cd03"></script>
 <script src="projects.js?v=9775a1fb21"></script>
-<script src="script.js?v=6b4109eeee"></script>
-<!-- firebase.js se cargará cuando el formulario se conecte a Firestore -->
+<script src="script.js?v=a35da644e1"></script>
+<!-- firebase.js se carga al llegar al último paso del formulario -->
 </body>
 </html>

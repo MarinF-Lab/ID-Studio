@@ -793,25 +793,36 @@ function swapIn(el, dir) {
 /* ═══ 6 · Contacto: formulario por pasos → Firestore ═══ */
 {
   const steps = [...document.querySelectorAll('.wstep')];
-  const PRIVACIDAD = '2026-12-29'; // fecha de privacidad.html que acepta quien escribe
-  const blank = () => ({tipo: '', plazo: '', plan: '', nombre: '', correo: '', mensaje: '', privacidad: ''});
+  const PRIVACIDAD = '2026-12-30'; // fecha de privacidad.html que acepta quien escribe
+  const REVIEW = 4, SENT = 5;
+  const blank = () => ({tipo: '', plazo: '', plan: '', whatsapp: '', instagram: '', correo: '', nombre: '', mensaje: '', privacidad: ''});
   let data = blank(), s = 0, sending = false;
+  // Canales: read devuelve lo escrito como lo guarda la base, o '' si no vale
+  const CHANNELS = [
+    {k: 'whatsapp', name: 'WhatsApp', box: $('chWa'), input: $('fWa'), err: 'Escribe tu número de WhatsApp completo. Si no es de Chile, empieza con + y el código del país.',
+      read: v => { const n = v.replace(/\D/g, '').replace(/^0+/, ''); return /^(56)?9\d{8}$/.test(n) ? '+56' + n.slice(-9) : /^\s*(\+|00)/.test(v) && !n.startsWith('56') && /^\d{8,15}$/.test(n) ? '+' + n : ''; }},
+    {k: 'instagram', name: 'Instagram', box: $('chIg'), input: $('fIg'), err: 'Escribe tu usuario de Instagram, por ejemplo @tunegocio.',
+      read: v => { const u = v.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, ''); return /^[\w.]{1,30}$/.test(u) ? '@' + u : ''; }},
+    {k: 'correo', name: 'Correo', box: $('chMail'), input: $('fMail'), err: 'Escribe un correo válido.', read: v => $('fMail').checkValidity() ? v : ''},
+  ];
+  const chosen = () => CHANNELS.filter(c => data[c.k]);
   const back = $('wBack'), next = $('wNext'), mail = () => $('mailTxt').textContent.trim();
   const WA = (window.SITE || {}).whatsapp;
   const waLink = text => `https://wa.me/${String(WA).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
-  const resumen = () => `Hola ID Studio, soy ${data.nombre}.\nNecesito: ${data.tipo}${data.plan ? ` (plan ${data.plan})` : ''}\nPlazo: ${data.plazo || '—'}\nCorreo: ${data.correo}${data.mensaje ? `\n\n${data.mensaje}` : ''}`;
+  const resumen = () => `Hola ID Studio, soy ${data.nombre}.\nNecesito: ${data.tipo}${data.plan ? ` (plan ${data.plan})` : ''}\nPlazo: ${data.plazo || '—'}\n${chosen().map(c => `${c.name}: ${data[c.k]}`).join('\n')}${data.mensaje ? `\n\n${data.mensaje}` : ''}`;
   if (WA) { $('waLeft').href = waLink('Hola ID Studio, quiero cotizar un proyecto.'); $('waLeft').hidden = false; }
 
   function valid() {
     if (s === 0) return !!data.tipo;
     if (s === 1) return !!data.plazo;
+    if (s === 2) return CHANNELS.some(c => c.box.checked);
     return true;
   }
   // Cada respuesta queda como una capa detrás del formulario; tocarla permite cambiarla
   const pile = $('wLayers'), live = [];
   const rise = (el, delay = 0) => { if (!REDUCED) el.animate([{translate: '0 60px', opacity: 0}, {translate: '0 0', opacity: 1}], {duration: 700, delay, easing: EASE_OUT, fill: 'backwards'}); };
   function layers() {
-    const rows = s === 4 ? [] : [['Necesito', data.plan || data.tipo], ['Plazo', data.plazo], ['Contacto', data.nombre]].slice(0, s), sent = s === 4;
+    const sent = s === SENT, rows = sent ? [] : [['Necesito', data.plan || data.tipo], ['Plazo', data.plazo], ['Contacto', chosen().map(c => c.name).join(' · ')]].slice(0, s);
     while (live.length > rows.length) {
       const el = live.pop(), i = live.length; el.inert = true;
       if (REDUCED) el.remove(); else el.animate([{translate: '0 0', opacity: 1}, {translate: sent ? '0 -90px' : '0 60px', opacity: 0}], {duration: 420, delay: sent ? i * 90 : 0, easing: EASE_IN, fill: 'both'}).onfinish = () => el.remove();
@@ -827,10 +838,10 @@ function swapIn(el, dir) {
   function chrome() {
     layers();
     [...$('wSteps').children].forEach((i, k) => i.classList.toggle('on', k <= s));
-    $('wCount').textContent = s === 4 ? 'ENVIADO' : `PASO ${s + 1} DE 4`;
-    document.querySelector('.w-nav').hidden = s === 4;
+    $('wCount').textContent = s === SENT ? 'ENVIADO' : `PASO ${s + 1} DE 5`;
+    document.querySelector('.w-nav').hidden = s === SENT;
     back.disabled = s === 0 || sending;
-    next.innerHTML = sending ? 'Enviando…' : s === 3 ? 'Enviar mensaje <span class="arr">→</span>' : s === 2 ? 'Revisar <span class="arr">→</span>' : 'Siguiente <span class="arr">→</span>';
+    next.innerHTML = sending ? 'Enviando…' : s === REVIEW ? 'Enviar <span class="arr">→</span>' : s === 3 ? 'Revisar <span class="arr">→</span>' : 'Siguiente <span class="arr">→</span>';
     next.disabled = sending || !valid();
   }
   function show(to) {
@@ -841,14 +852,15 @@ function swapIn(el, dir) {
       a.animate([{transform: 'none', opacity: 1}, {transform: `translate3d(${-dir * 50}px,0,0)`, opacity: 0}], {duration: 260, easing: EASE_IN, fill: 'forwards'}).onfinish = () => { a.hidden = true; a.getAnimations().forEach(x => x.cancel()); b.hidden = false;
         b.animate([{transform: `translate3d(${dir * 60}px,0,0)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 700, easing: EASE_OUT}); };
     }
-    s = to; if (s === 3) summary(); chrome();
+    s = to; if (s === REVIEW) { summary(); loadFirebase().catch(() => {}); } chrome();  // cargado antes de pulsar: si no, algunos navegadores bloquean la ventana de Google
     setTimeout(() => window.fitScene(), 750);
   }
   function summary() {
-    const rows = [['Necesito', data.tipo], ...(data.plan ? [['Plan', data.plan]] : []), ['Plazo', data.plazo], ['Nombre', data.nombre], ['Correo', data.correo], ['Mensaje', data.mensaje || '—']];
+    const rows = [['Necesito', data.tipo], ...(data.plan ? [['Plan', data.plan]] : []), ['Plazo', data.plazo], ...chosen().map(c => [c.name, data[c.k]]), ['Nombre', data.nombre], ['Mensaje', data.mensaje || '—']];
     $('summary').innerHTML = rows.map(() => '<div><span></span><b></b></div>').join('');
     [...$('summary').children].forEach((d, i) => { d.querySelector('span').textContent = rows[i][0]; d.querySelector('b').textContent = rows[i][1]; });
     $('wSendErr').textContent = '';
+    $('byMail').href = `mailto:${mail()}?subject=${encodeURIComponent('Consulta desde la web')}&body=${encodeURIComponent(resumen())}`;
   }
   function markOpts(field, v) { document.querySelectorAll(`.opts[data-field="${field}"] .opt`).forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === v))); }
   document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e => {
@@ -858,55 +870,69 @@ function swapIn(el, dir) {
     chrome();
     setTimeout(() => { if (s < 2 && valid()) show(s + 1); }, REDUCED ? 0 : 280);
   }));
+  CHANNELS.forEach(c => c.box.addEventListener('change', () => {
+    c.input.hidden = !c.box.checked; $('chErr').textContent = ''; chrome();
+    if (c.box.checked && !REDUCED) c.input.animate([{translate: '18px 0', opacity: 0}, {translate: '0 0', opacity: 1}], {duration: 420, easing: EASE_OUT});
+    window.fitScene();
+  }));
+  const loadFirebase = () => import(new URL(document.body.dataset.firebase || 'firebase.js', location.href).href);
   async function send() {
     sending = true; chrome();
     try {
-      const fb = await import(new URL(document.body.dataset.firebase || 'firebase.js', location.href).href);
+      const fb = await loadFirebase();
       await fb.enviarMensaje(data);
-      $('sentName').textContent = data.nombre; $('sentMail').textContent = data.correo;
+      $('sentName').textContent = data.nombre; $('sentTo').textContent = chosen().map(c => data[c.k]).join(' o ');
       if (WA) { $('waSent').href = waLink(resumen()); $('waSent').hidden = false; }
-      sending = false; show(4);
+      sending = false; show(SENT);
     } catch (err) {
       sending = false; chrome();
-      $('wSendErr').textContent = `No pudimos enviar el mensaje. Revisa tu conexión e inténtalo de nuevo, o escríbenos a ${mail()}.`;
+      const closed = /popup-closed|cancelled-popup/.test(err.code), blocked = /popup-blocked/.test(err.code);
+      $('wSendErr').textContent = closed ? 'Aún no se ha enviado: falta entrar con tu cuenta de Google.' : blocked ? 'Tu navegador bloqueó la ventana de Google. Permítela y vuelve a pulsar Enviar.' : `No pudimos enviar el mensaje. Revisa tu conexión e inténtalo de nuevo, o escríbenos a ${mail()}.`;
     }
   }
   next.addEventListener('click', () => {
     if (sending) return;
     if (s === 2) {
-      data.nombre = $('fName').value.trim(); data.correo = $('fMail').value.trim(); data.mensaje = $('fMsg').value.trim();
-      if (!data.nombre || !data.correo || !$('fMail').checkValidity()) { $('wErr').textContent = 'Escribe tu nombre y un correo válido para continuar.'; return; }
+      CHANNELS.forEach(c => { data[c.k] = c.box.checked ? c.read(c.input.value.trim()) : ''; });
+      const bad = CHANNELS.find(c => c.box.checked && !data[c.k]);
+      $('chErr').textContent = bad ? bad.err : ''; if (bad) return bad.input.focus();
+      return show(3);
+    }
+    if (s === 3) {
+      data.nombre = $('fName').value.trim(); data.mensaje = $('fMsg').value.trim();
+      if (!data.nombre) { $('wErr').textContent = 'Escribe tu nombre para continuar.'; return; }
       if (data.mensaje.length > 2000) { $('wErr').textContent = 'El mensaje puede tener hasta 2000 caracteres.'; return; }
       if (!$('fPriv').checked) { $('wErr').textContent = 'Marca la casilla para que podamos usar tus datos y responderte.'; return; }
       data.privacidad = PRIVACIDAD;
-      $('wErr').textContent = ''; return show(3);
+      $('wErr').textContent = ''; return show(REVIEW);
     }
-    if (s === 3) return send();
+    if (s === REVIEW) return send();
     if (valid()) show(s + 1);
   });
-  back.addEventListener('click', () => { if (s > 0 && s < 4) show(s - 1); });
+  back.addEventListener('click', () => { if (s > 0 && s < SENT) show(s - 1); });
   function reset() {
     data = blank(); markOpts('tipo', ''); markOpts('plazo', '');
-    ['fName', 'fMail', 'fMsg'].forEach(id => { $(id).value = ''; }); $('fPriv').checked = false;
+    ['fName', 'fMsg'].forEach(id => { $(id).value = ''; }); $('fPriv').checked = false;
+    CHANNELS.forEach(c => { c.box.checked = false; c.input.value = ''; c.input.hidden = true; });
     steps.forEach((st, i) => { st.getAnimations().forEach(x => x.cancel()); st.hidden = i !== 0; });
     s = 0; chrome();
   }
   $('wAgain').addEventListener('click', () => { reset(); setTimeout(() => window.fitScene(), 50); });
   // Desde Servicios o Planes: preselecciona lo que el visitante eligió
   window.presetWizard = (tipo, plan = '') => {
-    if (s === 4) reset();
+    if (s === SENT) reset();
     data.tipo = tipo; data.plan = plan; markOpts('tipo', tipo);
     if (s === 0) { steps[0].hidden = true; steps[1].hidden = false; s = 1; }
-    if (s === 3) summary();
+    if (s === REVIEW) summary();
     chrome();
   };
   // Desde Propósito: el nombre entra en el mensaje mientras el visitante no haya escrito otra cosa
   let autoMsg = '';
   window.presetName = name => {
-    if (s === 4) reset();
+    if (s === SENT) reset();
     if (!['', autoMsg].includes($('fMsg').value.trim())) return;
     autoMsg = `Mi negocio se llama ${name}.`; $('fMsg').value = autoMsg + ' ';
-    if (s === 3) { data.mensaje = autoMsg; summary(); }
+    if (s === REVIEW) { data.mensaje = autoMsg; summary(); }
   };
   chrome();
   $('copyMail').addEventListener('click', async e => {
