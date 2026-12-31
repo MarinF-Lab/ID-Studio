@@ -33,6 +33,7 @@ const {abrir} = require('./ver-movil');
     await p.ev(`document.querySelector('#pjTrack').focus()`); await tecla('ArrowRight', 39); await p.espera(900); ok((await cual()).startsWith('04'), 'teclado', await cual());
     await p.ev(`(async () => { for (let i = 0; i < 12; i++) { document.querySelector('.pj').dispatchEvent(new WheelEvent('wheel', {deltaX: 50, deltaY: 5, bubbles: true, cancelable: true})); await new Promise(r => setTimeout(r, 16)); } })()`); await p.espera(1500); ok(await escena() === 'portafolio', 'la rueda de lado no cambia de sección');
     await tocar('#filters [data-k=tiendas]'); await p.espera(900); ok(await p.ev(`document.querySelectorAll('.pj:not([hidden])').length === PROJECTS.filter(q => q.k === 'tiendas').length`) && (await cual()).startsWith('01'), 'filtro Tiendas', await cual());
+    ok(await p.ev(`document.querySelectorAll('#pjIndex button:not([hidden])').length === document.querySelectorAll('.pj:not([hidden])').length`), 'el índice sigue al filtro');
     await p.ev(`document.querySelector('#filters [data-k=all]').click()`);
     ok(await p.ev(`[...document.querySelectorAll('.pj')].every(el => (!el.p.url || el.querySelector('a').href === new URL(el.p.url).href) && el.querySelector('.pj-art'))`), 'cada proyecto tiene su enlace y su dibujo');
     await vertical(560, 220); await p.espera(1900); ok(await escena() === 'inicio', 'deslizar hacia abajo vuelve al portátil');
@@ -85,6 +86,20 @@ const {abrir} = require('./ver-movil');
     await ir('nosotros'); await p.ev(`showAbout('equipo')`); await p.espera(1300); await p.ev(`showAbout('proposito'); setTimeout(() => showAbout('equipo'), 120)`); await p.espera(2000);
     ok(await p.ev(`[...document.querySelector('#panelEquipo').children].every(c => getComputedStyle(c).opacity === '1')`), 'cambiar rápido de pestaña no deja el panel vacío');
 
+    // portafolio en computador: cabe entero, el índice lleva a cada proyecto y las flechas no pisan los puntos de sección
+    for (const [w, h] of [[1920, 940], [1366, 650], [1280, 600], [970, 600]]) {
+      await p.talla(w, h, false); await p.ir('index.html?' + Date.now() + '#portafolio'); await p.espera(1800);
+      const mal = await p.ev(`(async () => { const q = (s) => document.querySelector(s), caja = q('#s-portafolio .inner'), carril = q('#pjTrack'), mal = [];
+        if (caja.scrollHeight > caja.clientHeight) mal.push('se desplaza ' + (caja.scrollHeight - caja.clientHeight));
+        if (q('#nextBtn').getBoundingClientRect().right > q('.dots').getBoundingClientRect().left) mal.push('la flecha pisa los puntos');
+        for (const b of [...document.querySelectorAll('#pjIndex button')].reverse()) { b.click(); await new Promise((r) => setTimeout(r, 750));
+          const el = [...document.querySelectorAll('.pj')].find((x) => x.p.name === b.textContent), r = el.getBoundingClientRect();
+          if (Math.abs((r.left + r.right) / 2 - innerWidth / 2) > 3 || b.getAttribute('aria-current') !== 'true' || document.querySelectorAll('#pjIndex [aria-current=true]').length !== 1) mal.push(b.textContent);
+          if (el.querySelector('.pj-info').offsetHeight > carril.clientHeight) mal.push(b.textContent + ' no cabe'); }
+        document.activeElement.blur(); return mal; })()`);
+      ok(!mal.length, `portafolio en computador ${w}×${h}`, mal.join(', '));
+      await tecla('ArrowRight', 39); await p.espera(900); ok((await cual()).startsWith('02'), 'la flecha del teclado funciona sin tocar antes el carrusel', await cual());
+    }
     await p.cdp('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]}); await p.ir('index.html?' + Date.now()); await p.espera(1500); await p.ev(`goScene('portafolio')`); await p.espera(600);
     ok(await escena() === 'portafolio' && await p.ev(`getComputedStyle(document.querySelector('.pj-info')).opacity`) === '1', 'con movimiento reducido no hay viaje y se lee todo');
     await p.ev(`goScene('planes')`); await p.espera(500); await p.ev(`document.querySelector('[data-pack]').click()`); await p.ev(`goScene('nosotros')`); await p.espera(500); const antes = await delante(); await p.ev(`document.querySelector('#deckNext').click()`);

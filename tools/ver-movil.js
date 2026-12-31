@@ -44,7 +44,7 @@ async function abrir({raiz = path.join(__dirname, '..'), salida = fs.mkdtempSync
   const ev = async (expression) => { const r = await cdp('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true, userGesture: true}); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   return {
     cdp, ev, espera, errores, salida,
-    talla: (w, h, movil = true) => cdp('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: movil}),
+    talla: (w, h, movil = true) => cdp('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: Math.min(1, 1080 / w), mobile: movil}),
     tema: (claro) => cdp('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: claro ? 'light' : 'dark'}]}),
     ir: async (ruta) => { await cdp('Page.navigate', {url: `http://localhost:${WEB}/${ruta}`}); await espera(400); for (let i = 0; i < 80 && (await ev('document.readyState')) !== 'complete'; i++) await espera(250); },
     foto: async (nombre) => { const f = path.join(salida, nombre + '.jpg'); fs.writeFileSync(f, Buffer.from((await cdp('Page.captureScreenshot', {format: 'jpeg', quality: 80})).data, 'base64')); return f; },

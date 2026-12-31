@@ -102,7 +102,7 @@ const sceneIdx = t => typeof t === 'number' ? t : /^\d+$/.test(t) ? +t : scenes.
 function fitScene(sc) {
   const f = sc.inner.firstElementChild, n = sc.inner;
   f.style.zoom = ''; f.style.paddingBottom = '';
-  if (innerWidth <= 960) return;
+  if (innerWidth <= 960 || sc.hash === 'portafolio') return;  // el portafolio encaja solo, por CSS
   const top = n.getBoundingClientRect().top, room = n.clientHeight - 80;  // franja libre abajo para el contador de escena
   const bottom = () => Math.max(...[...f.children].map(c => c.getBoundingClientRect().bottom)) - top;
   let z = 1;
@@ -526,10 +526,14 @@ const P = window.PROJECTS || [];
     return el;
   });
   track.append(...all);
+  const index = $('pjIndex');
+  index.innerHTML = P.map(q => `<button style="--c:${e(q.color)}"><i></i>${e(q.name)}</button>`).join('');
+  const swap = () => { if (!REDUCED) track.animate([{opacity: 0, translate: '40px 0'}, {opacity: 1, translate: '0 0'}], {duration: 520, easing: EASE_OUT}); };
   let list = all, at = 0;
   function mark(i) {
     at = i; $('pIdx').textContent = String(i + 1).padStart(2, '0'); $('pTot').textContent = list.length; $('pName').textContent = '· ' + list[i].p.name;
     $('prevBtn').disabled = i === 0; $('nextBtn').disabled = i === list.length - 1;
+    all.forEach((el, n) => index.children[n].setAttribute('aria-current', String(el === list[i])));
   }
   function show(i, smooth = !REDUCED) {
     i = clamp(i, 0, list.length - 1); const el = list[i]; mark(i);
@@ -538,19 +542,25 @@ const P = window.PROJECTS || [];
   function setFilter(k) {
     document.querySelectorAll('#filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
     list = k === 'all' ? all : all.filter(el => el.p.k === k);
-    all.forEach(el => { el.hidden = !list.includes(el); });
+    all.forEach((el, n) => { el.hidden = index.children[n].hidden = !list.includes(el); });
     list.forEach((el, i) => { el.querySelector('.pj-far b').textContent = String(i + 1).padStart(2, '0'); el.setAttribute('aria-label', `${el.p.name}, ${i + 1} de ${list.length}`); });
-    show(0, false);
-    if (!REDUCED) track.animate([{opacity: 0, translate: '40px 0'}, {opacity: 1, translate: '0 0'}], {duration: 520, easing: EASE_OUT});
+    show(0, false); swap();
   }
   const seen = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) mark(list.indexOf(x.target)); }), {root: track, rootMargin: '0px -50%'});
   all.forEach(el => seen.observe(el));
   setFilter('all');
   window.pfShow = name => { setFilter('all'); show(Math.max(0, list.findIndex(el => el.p.name === name)), false); };
   $('filters').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setFilter(b.dataset.k); });
+  index.addEventListener('click', ev => {
+    const i = list.indexOf(all[[...index.children].indexOf(ev.target.closest('button'))]); if (i < 0 || i === at) return;
+    if (Math.abs(i - at) === 1) show(i); else { show(i, false); swap(); }  // de lejos se salta directo, sin pasar por los de en medio
+  });
   $('prevBtn').onclick = () => show(at - 1);
   $('nextBtn').onclick = () => show(at + 1);
-  track.addEventListener('keydown', ev => { const d = {ArrowLeft: -1, ArrowRight: 1}[ev.key]; if (d) { ev.preventDefault(); show(at + d); } });
+  addEventListener('keydown', ev => {  // en toda la sección, no solo con el foco en el carrusel
+    const d = {ArrowLeft: -1, ArrowRight: 1}[ev.key];
+    if (d && scenes[cur].hash === 'portafolio' && menuSheet.hidden && !ev.altKey && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); show(at + d); }
+  });
   track.addEventListener('click', ev => { const i = list.indexOf(ev.target.closest('.pj')); if (i >= 0 && i !== at) { ev.preventDefault(); show(i); } });  // tocar el proyecto que asoma lo trae al centro
   byHash('portafolio').enter = () => show(at, false);
 }

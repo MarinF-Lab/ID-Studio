@@ -331,6 +331,31 @@ em.hl{font-style:normal;color:var(--signal)}
 .pj-nav{display:flex;align-items:center;gap:10px}
 .pj-nav .counter{flex:1;min-width:0}
 .round[disabled]{opacity:.35;pointer-events:none}
+/* Índice: todos los proyectos a la vista, a un toque. En el celular basta con deslizar */
+.pj-index{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.pj-index button{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 13px;border:0;border-radius:99px;background:transparent;color:var(--ink-2);font:500 13px var(--f-body);white-space:nowrap;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);transition:background-color .3s,color .3s,box-shadow .3s}
+.pj-index button i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.pj-index button:hover{color:var(--ink);background:var(--bg-2)}
+.pj-index button[aria-current="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+@media (max-width:700px),(max-width:960px) and (max-height:800px){.pj-index{display:none}}
+/* En computador todo cabe en la ventana: el proyecto ocupa lo que queda y las flechas van a sus lados */
+@media (min-width:961px){
+  #s-portafolio .frame{height:100%;grid-template-rows:auto minmax(250px,1fr) auto;padding-bottom:64px}
+  .pj-track{grid-area:2/1}
+  .pj-index{grid-area:3/1}
+  .pj-nav{grid-area:2/1;z-index:1;justify-content:space-between;pointer-events:none}
+  .pj-nav .counter{position:absolute;width:1px;height:1px;min-width:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .pj-nav .round{width:56px;height:56px;font-size:20px;pointer-events:auto;background:var(--ink);color:var(--bg)}
+  .pj-nav .round[disabled]{pointer-events:none}
+}
+@media (min-width:961px) and (max-width:1340px){.pj-nav{padding-inline:22px}}  /* deja libres los puntos de sección */
+@media (min-width:961px) and (max-height:700px){
+  #s-portafolio .frame{padding-top:14px;padding-bottom:54px;gap:8px}
+  #s-portafolio .eyebrow{display:none}
+  #s-portafolio .disp{margin-top:0;font-size:38px}
+  .pj .p-desc{font-size:14.5px;line-height:1.42}
+  .pj .p-links{margin-top:10px}
+}
 .p-status{display:inline-flex;align-items:center;gap:8px;font:600 11px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;padding:5px 11px;border-radius:99px;box-shadow:inset 0 0 0 1px currentColor}
 .p-status i{width:7px;height:7px;border-radius:50%;background:currentColor}
 .st-live{color:var(--online)}.st-beta{color:var(--amber)}.st-dev{color:var(--ink-2)}
